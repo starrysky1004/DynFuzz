@@ -252,6 +252,7 @@ static s32 cpu_aff = -1;       	      /* Selected CPU core                */
 
 static FILE* plot_file;               /* Gnuplot output file              */
 
+static FILE* weight_stats_log;
 struct queue_entry {
 
   u8* fname;                          /* File name for the test case      */
@@ -4935,6 +4936,11 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->success_factor * 
                           state->efficiency_factor * 
                           state->distance_factor;
+  // Log weight stats every 100 executions
+  if (weight_stats_log && dynamic_weight_enabled && (total_execs % 100 == 0)) {
+    fprintf(weight_stats_log, "%llu,%u,%.2f\n", (unsigned long long)total_execs, state->static_weight, state->dynamic_weight);
+    fflush(weight_stats_log);
+  }
 }
 
 static void update_target_success(u32 target_idx, u8 has_new_coverage) {
@@ -7629,6 +7635,13 @@ EXP_ST void setup_stdio_file(void) {
 
   ck_free(fn);
 
+  // Initialize weight stats log file
+  if (dynamic_weight_enabled && num_targets > 0) {
+    u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
+    weight_stats_log = fopen(logfn, "w");
+    if (weight_stats_log) fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
+    ck_free(logfn);
+  }
 }
 
 
