@@ -51,7 +51,7 @@ def find_nodes (name):
   return [n for n, d in G.nodes(data=True) if n_name in d.get('label', '')]
 
 ##################################
-# Calculate Distance
+# Calculate Dynamic Weighted Distance
 ##################################
 def distance (name):
   if not is_cg and name in bb_distance.keys():
@@ -186,7 +186,8 @@ if __name__ == '__main__':
   # Process as CallGraph
   else:
 
-    print ("Loading targets with weights..")
+    print ("Loading targets with dynamic weights..")
+    print ("Dynamic weight formula: W_dynamic = W_static * S(t) * E(t) * D(t)")
     with open(args.targets, "r") as f:
       targets = []
       for line in f.readlines ():

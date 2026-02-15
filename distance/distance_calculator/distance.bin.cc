@@ -342,7 +342,8 @@ int main(int argc, char *argv[]) {
                                   cg_callsites_stream, cg_distance, bb_distance, bb_weights);
     }
 
-    cout << "Calculating weighted distance..\n";
+    cout << "Calculating dynamic weighted distance..\n";
+    cout << "Formula: W_dynamic = W_static * S(t) * E(t) * D(t)\n";
     std::ofstream outstream(vm["out"].as<std::string>());
     for (std::string line; getline(names, line); ) {
         bo::trim(line);

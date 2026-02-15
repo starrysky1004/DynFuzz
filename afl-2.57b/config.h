@@ -30,6 +30,54 @@
 
 #define MAX_FACTOR 32
 
+// Dynamic weight adjustment parameters
+#define DYN_WEIGHT_ENABLED 1
+
+// Success rate factor (Bayesian estimation)
+#define SUCCESS_ALPHA_INIT 1
+#define SUCCESS_BETA_INIT 1
+#define SUCCESS_MIN 0.1
+
+// Efficiency factor (EMA-based)
+#define EFFICIENCY_WINDOW 1000
+#define EFFICIENCY_BASELINE 0.01
+#define EFFICIENCY_LAMBDA 100
+#define EFFICIENCY_MIN 0.2
+#define EFFICIENCY_MAX 1.5
+
+// Distance factor (trend-based)
+#define DISTANCE_HISTORY_SIZE 100
+#define DISTANCE_BASELINE_INIT 0
+
+// Dynamic weight calculation structure
+struct dynamic_weight_state {
+  // Success rate (Bayesian)
+  u32 success_count;      // α: successful executions (new coverage)
+  u32 failure_count;      // β: failed executions (no new coverage)
+  u8 has_triggered;       // Whether target has been triggered (crash)
+  
+  // Efficiency (EMA)
+  u32 recent_executions;  // Recent execution count
+  u32 recent_discoveries; // Recent new coverage count
+  double efficiency_rate; // η_t
+  
+  // Distance trend
+  double distance_history[DISTANCE_HISTORY_SIZE];
+  u32 distance_history_pos;
+  double initial_distance;  // d_0
+  double prev_distance;     // d_{t-100}
+  
+  // Computed factors
+  double success_factor;    // S(t)
+  double efficiency_factor; // E(t)
+  double distance_factor;   // D(t)
+  double dynamic_weight;    // W_dynamic(t)
+  
+  // Target info
+  char target_loc[256];     // Target location string
+  u32 static_weight;        // W_static (from BBtargets.txt)
+};
+
 #endif // AFLGO_IMPL
 
 /* Version string: */

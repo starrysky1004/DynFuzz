@@ -312,6 +312,12 @@ static double max_distance = -1.0;     /* Maximal distance for any input        
 static double min_distance = -1.0;     /* Minimal distance for any input         */
 static u32 t_x = 10;                   /* Time to exploitation (Default: 10 min) */
 
+// Dynamic weight tracking
+#define MAX_TARGETS 1000
+static struct dynamic_weight_state target_states[MAX_TARGETS];
+static u32 num_targets = 0;
+static u8 dynamic_weight_enabled = 1;
+
 #endif // AFLGO_IMPL
 
 static u8* (*post_handler)(u8* buf, u32* len);
@@ -4853,6 +4859,134 @@ static u32 choose_block_len(u32 limit) {
    A helper function for fuzz_one(). Maybe some of these constants should
    go into config.h. */
 
+
+/* Calculate dynamic weight factors */
+static double calculate_success_factor(struct dynamic_weight_state* state) {
+  if (state->has_triggered) {
+    return SUCCESS_MIN;  // Fixed at 0.1 for triggered targets
+  }
+  
+  // Bayesian estimation: (α + 1) / (α + β + 2)
+  double factor = (double)(state->success_count + 1) / 
+                   (double)(state->success_count + state->failure_count + 2);
+  
+  // Clamp to [0.1, 2.0]
+  if (factor < SUCCESS_MIN) factor = SUCCESS_MIN;
+  if (factor > 2.0) factor = 2.0;
+  
+  return factor;
+}
+
+static double calculate_efficiency_factor(struct dynamic_weight_state* state) {
+  // Calculate efficiency rate η_t
+  if (state->recent_executions > 0) {
+    state->efficiency_rate = (double)state->recent_discoveries / 
+                             (double)state->recent_executions;
+  }
+  
+  // Simplified version: E(t) = 0.2 + min(1.3, 10 × η_t)
+  double factor = EFFICIENCY_MIN + 
+                  (state->efficiency_rate * 10.0 < 1.3 ? 
+                   state->efficiency_rate * 10.0 : 1.3);
+  
+  // Clamp to [0.2, 1.5]
+  if (factor < EFFICIENCY_MIN) factor = EFFICIENCY_MIN;
+  if (factor > EFFICIENCY_MAX) factor = EFFICIENCY_MAX;
+  
+  return factor;
+}
+
+static double calculate_distance_factor(struct dynamic_weight_state* state) {
+  if (state->initial_distance <= 0) {
+    return 1.0;  // No baseline distance yet
+  }
+  
+  // Calculate trend
+  double current_dist = state->distance_history[
+    (state->distance_history_pos - 1 + DISTANCE_HISTORY_SIZE) % DISTANCE_HISTORY_SIZE];
+  double old_dist = state->prev_distance;
+  
+  if (old_dist <= 0) {
+    return 1.0;  // Not enough history
+  }
+  
+  double trend = (current_dist - old_dist) / state->initial_distance;
+  
+  // Continuous version: D(t) = 1.0 + 0.8 × sigmoid(-5 × trend)
+  double sigmoid_input = -5.0 * trend;
+  double sigmoid = 1.0 / (1.0 + exp(-sigmoid_input));
+  double factor = 1.0 + 0.8 * sigmoid;
+  
+  // Clamp to [0.3, 1.8]
+  if (factor < 0.3) factor = 0.3;
+  if (factor > 1.8) factor = 1.8;
+  
+  return factor;
+}
+
+static void update_dynamic_weight(struct dynamic_weight_state* state) {
+  // Calculate all factors
+  state->success_factor = calculate_success_factor(state);
+  state->efficiency_factor = calculate_efficiency_factor(state);
+  state->distance_factor = calculate_distance_factor(state);
+  
+  // Compute dynamic weight: W_dynamic = W_static × S × E × D
+  state->dynamic_weight = (double)state->static_weight * 
+                          state->success_factor * 
+                          state->efficiency_factor * 
+                          state->distance_factor;
+}
+
+static void update_target_success(u32 target_idx, u8 has_new_coverage) {
+  if (target_idx >= num_targets) return;
+  
+  struct dynamic_weight_state* state = &target_states[target_idx];
+  
+  // Update success/failure counts
+  if (has_new_coverage) {
+    state->success_count++;
+  } else {
+    state->failure_count++;
+  }
+  
+  // Update recent statistics
+  state->recent_executions++;
+  if (has_new_coverage) {
+    state->recent_discoveries++;
+  }
+  
+  // Reset if window exceeded
+  if (state->recent_executions >= EFFICIENCY_WINDOW) {
+    state->recent_executions = EFFICIENCY_WINDOW / 2;
+    state->recent_discoveries /= 2;
+  }
+  
+  update_dynamic_weight(state);
+}
+
+static void update_target_distance(u32 target_idx, double distance) {
+  if (target_idx >= num_targets) return;
+  
+  struct dynamic_weight_state* state = &target_states[target_idx];
+  
+  // Store initial distance
+  if (state->initial_distance <= 0) {
+    state->initial_distance = distance;
+  }
+  
+  // Store distance in circular buffer
+  state->distance_history[state->distance_history_pos] = distance;
+  state->distance_history_pos = (state->distance_history_pos + 1) % DISTANCE_HISTORY_SIZE;
+  
+  // Update previous distance every 100 executions
+  if (state->distance_history_pos % 100 == 0) {
+    state->prev_distance = state->distance_history[
+      (state->distance_history_pos - 100 + DISTANCE_HISTORY_SIZE) % DISTANCE_HISTORY_SIZE];
+  }
+  
+  update_dynamic_weight(state);
+}
+
 static u32 calculate_score(struct queue_entry* q) {
 
   u32 avg_exec_us = total_cal_us / total_cal_cycles;
@@ -4964,6 +5098,25 @@ static u32 calculate_score(struct queue_entry* q) {
 
     }// else WARNF ("Normalized distance negative: %f", normalized_d);
 
+  }
+
+  // Apply dynamic weight factor if enabled
+  if (dynamic_weight_enabled && num_targets > 0) {
+    // Find the closest target and apply its dynamic weight
+    double min_weight = 100.0;  // Default weight
+    for (u32 i = 0; i < num_targets; i++) {
+      if (target_states[i].dynamic_weight > 0 && 
+          target_states[i].dynamic_weight < min_weight) {
+        min_weight = target_states[i].dynamic_weight;
+      }
+    }
+    
+    // Normalize weight impact: [10, 100] -> [0.5, 2.0]
+    double weight_factor = 1.0 + (min_weight - 50.0) / 50.0;
+    if (weight_factor < 0.5) weight_factor = 0.5;
+    if (weight_factor > 2.0) weight_factor = 2.0;
+    
+    power_factor *= weight_factor;
   }
 
   perf_score *= power_factor;
