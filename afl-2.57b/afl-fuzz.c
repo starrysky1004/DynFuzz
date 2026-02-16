@@ -316,8 +316,10 @@ static u32 t_x = 10;                   /* Time to exploitation (Default: 10 min)
 // Dynamic weight tracking
 #define MAX_TARGETS 1000
 static struct dynamic_weight_state target_states[MAX_TARGETS];
+static struct dynamic_weight_state dynamic_weight_global;
 static u32 num_targets = 0;
-static u8 dynamic_weight_enabled = 1;
+static double avg_static_weight = 0.0;
+static u8 dynamic_weight_enabled = DYN_WEIGHT_ENABLED;
 
 #endif // AFLGO_IMPL
 
@@ -3271,7 +3273,16 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
     /* Keep only if there are new bits in the map, add to queue for
        future fuzzing, etc. */
 
-    if (!(hnb = has_new_bits(virgin_bits))) {
+    hnb = has_new_bits(virgin_bits);
+
+#if AFLGO_IMPL
+    if (dynamic_weight_enabled && num_targets > 0) {
+      update_global_success(hnb == 2);
+      if (cur_distance > 0) update_global_distance(cur_distance);
+    }
+#endif // AFLGO_IMPL
+
+    if (!hnb) {
       if (crash_mode) total_crashes++;
       return 0;
     }    
@@ -3391,6 +3402,10 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
       break;
 
     case FAULT_CRASH:
+
+#if AFLGO_IMPL
+      if (dynamic_weight_enabled && num_targets > 0) mark_global_triggered();
+#endif // AFLGO_IMPL
 
 keep_as_crash:
 
@@ -4861,7 +4876,22 @@ static u32 choose_block_len(u32 limit) {
    go into config.h. */
 
 
-/* Calculate dynamic weight factors */
+#if AFLGO_IMPL
+
+static void init_dynamic_weight_state(struct dynamic_weight_state* state,
+                                      const char* target_loc,
+                                      u32 static_weight) {
+  memset(state, 0, sizeof(*state));
+  state->success_count = SUCCESS_ALPHA_INIT;
+  state->failure_count = SUCCESS_BETA_INIT;
+  state->efficiency_rate = EFFICIENCY_BASELINE;
+  state->static_weight = static_weight;
+
+  if (target_loc && *target_loc) {
+    snprintf(state->target_loc, sizeof(state->target_loc), "%s", target_loc);
+  }
+}
+
 static double calculate_success_factor(struct dynamic_weight_state* state) {
   if (state->has_triggered) {
     return SUCCESS_MIN;  // Fixed at 0.1 for triggered targets
@@ -4938,60 +4968,133 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->distance_factor;
   // Log weight stats every 100 executions
   if (weight_stats_log && dynamic_weight_enabled && (total_execs % 100 == 0)) {
-    fprintf(weight_stats_log, "%llu,%u,%.2f\n", (unsigned long long)total_execs, state->static_weight, state->dynamic_weight);
+    fprintf(weight_stats_log, "%llu,%u,%.2f\n",
+            (unsigned long long)total_execs, state->static_weight,
+            state->dynamic_weight);
     fflush(weight_stats_log);
   }
 }
 
-static void update_target_success(u32 target_idx, u8 has_new_coverage) {
-  if (target_idx >= num_targets) return;
-  
-  struct dynamic_weight_state* state = &target_states[target_idx];
-  
+static void update_global_success(u8 has_new_coverage) {
+  struct dynamic_weight_state* state = &dynamic_weight_global;
+
   // Update success/failure counts
   if (has_new_coverage) {
     state->success_count++;
   } else {
     state->failure_count++;
   }
-  
+
   // Update recent statistics
   state->recent_executions++;
   if (has_new_coverage) {
     state->recent_discoveries++;
   }
-  
+
   // Reset if window exceeded
   if (state->recent_executions >= EFFICIENCY_WINDOW) {
     state->recent_executions = EFFICIENCY_WINDOW / 2;
     state->recent_discoveries /= 2;
   }
-  
+
   update_dynamic_weight(state);
 }
 
-static void update_target_distance(u32 target_idx, double distance) {
-  if (target_idx >= num_targets) return;
-  
-  struct dynamic_weight_state* state = &target_states[target_idx];
-  
+static void update_global_distance(double distance) {
+  struct dynamic_weight_state* state = &dynamic_weight_global;
+
   // Store initial distance
   if (state->initial_distance <= 0) {
     state->initial_distance = distance;
   }
-  
+
   // Store distance in circular buffer
   state->distance_history[state->distance_history_pos] = distance;
-  state->distance_history_pos = (state->distance_history_pos + 1) % DISTANCE_HISTORY_SIZE;
-  
+  state->distance_history_pos =
+    (state->distance_history_pos + 1) % DISTANCE_HISTORY_SIZE;
+
   // Update previous distance every 100 executions
   if (state->distance_history_pos % 100 == 0) {
     state->prev_distance = state->distance_history[
-      (state->distance_history_pos - 100 + DISTANCE_HISTORY_SIZE) % DISTANCE_HISTORY_SIZE];
+      (state->distance_history_pos - 100 + DISTANCE_HISTORY_SIZE) %
+      DISTANCE_HISTORY_SIZE];
   }
-  
+
   update_dynamic_weight(state);
 }
+
+static void mark_global_triggered(void) {
+  dynamic_weight_global.has_triggered = 1;
+  update_dynamic_weight(&dynamic_weight_global);
+}
+
+static void load_dynamic_targets(void) {
+  const char* targets_path = getenv("AFLGO_BBTARGETS");
+  if (!targets_path) targets_path = "BBtargets.txt";
+
+  FILE* targets = fopen(targets_path, "r");
+  if (!targets) {
+    WARNF("Cannot open BBtargets file '%s'; dynamic weight disabled.",
+          targets_path);
+    dynamic_weight_enabled = 0;
+    return;
+  }
+
+  char line[512];
+  u64 static_weight_sum = 0;
+
+  while (fgets(line, sizeof(line), targets)) {
+    char* hash = strchr(line, '#');
+    if (hash) *hash = 0;
+
+    char* p = line;
+    while (*p && isspace((unsigned char)*p)) p++;
+    if (!*p) continue;
+
+    char* end = p + strlen(p);
+    while (end > p && isspace((unsigned char)end[-1])) end--;
+    *end = 0;
+    if (!*p) continue;
+
+    char* weight_str = p;
+    while (*weight_str && !isspace((unsigned char)*weight_str)) weight_str++;
+    if (*weight_str) {
+      *weight_str++ = 0;
+      while (*weight_str && isspace((unsigned char)*weight_str)) weight_str++;
+    }
+
+    u32 weight = 100;
+    if (*weight_str) {
+      long parsed = strtol(weight_str, NULL, 10);
+      if (parsed > 0) weight = (u32)parsed;
+    }
+
+    if (num_targets >= MAX_TARGETS) {
+      WARNF("Too many targets in BBtargets.txt (max %u); truncating.",
+            MAX_TARGETS);
+      break;
+    }
+
+    init_dynamic_weight_state(&target_states[num_targets], p, weight);
+    static_weight_sum += weight;
+    num_targets++;
+  }
+
+  fclose(targets);
+
+  if (!num_targets) {
+    WARNF("No valid targets in '%s'; dynamic weight disabled.", targets_path);
+    dynamic_weight_enabled = 0;
+    return;
+  }
+
+  avg_static_weight = (double)static_weight_sum / (double)num_targets;
+  init_dynamic_weight_state(&dynamic_weight_global, "avg_static_weight",
+                            (u32)(avg_static_weight + 0.5));
+  update_dynamic_weight(&dynamic_weight_global);
+}
+
+#endif // AFLGO_IMPL
 
 static u32 calculate_score(struct queue_entry* q) {
 
@@ -5106,22 +5209,15 @@ static u32 calculate_score(struct queue_entry* q) {
 
   }
 
-  // Apply dynamic weight factor if enabled
-  if (dynamic_weight_enabled && num_targets > 0) {
-    // Find the closest target and apply its dynamic weight
-    double min_weight = 100.0;  // Default weight
-    for (u32 i = 0; i < num_targets; i++) {
-      if (target_states[i].dynamic_weight > 0 && 
-          target_states[i].dynamic_weight < min_weight) {
-        min_weight = target_states[i].dynamic_weight;
-      }
-    }
-    
+  // Apply global dynamic weight factor if enabled
+  if (dynamic_weight_enabled && num_targets > 0 &&
+      dynamic_weight_global.dynamic_weight > 0) {
     // Normalize weight impact: [10, 100] -> [0.5, 2.0]
-    double weight_factor = 1.0 + (min_weight - 50.0) / 50.0;
+    double weight_factor =
+      1.0 + (dynamic_weight_global.dynamic_weight - 50.0) / 50.0;
     if (weight_factor < 0.5) weight_factor = 0.5;
     if (weight_factor > 2.0) weight_factor = 2.0;
-    
+
     power_factor *= weight_factor;
   }
 
@@ -7635,6 +7731,7 @@ EXP_ST void setup_stdio_file(void) {
 
   ck_free(fn);
 
+#if AFLGO_IMPL
   // Initialize weight stats log file
   if (dynamic_weight_enabled && num_targets > 0) {
     u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
@@ -7642,6 +7739,7 @@ EXP_ST void setup_stdio_file(void) {
     if (weight_stats_log) fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
     ck_free(logfn);
   }
+#endif // AFLGO_IMPL
 }
 
 
@@ -8461,6 +8559,9 @@ int main(int argc, char** argv) {
   init_count_class16();
 
   setup_dirs_fds();
+#if AFLGO_IMPL
+  if (dynamic_weight_enabled) load_dynamic_targets();
+#endif // AFLGO_IMPL
   read_testcases();
   load_auto();
 
