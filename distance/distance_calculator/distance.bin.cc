@@ -250,8 +250,8 @@ std::vector<target_node_info> cfg_calculation(
     for (std::string line; getline(cg_distance_stream, line); ) {
         bo::trim(line);
         std::vector<std::string> splits;
-        bo::algorithm::split(splits, line, bo::is_any_of(","));;
-        assert(splits.size() == 2);
+        bo::algorithm::split(splits, line, bo::is_any_of(","));
+        if (splits.size() < 2) continue;
         cg_distance[splits[0]] = std::stod(splits[1]);
     }
     if (cg_distance.empty()) {
@@ -262,8 +262,8 @@ std::vector<target_node_info> cfg_calculation(
     for (std::string line; getline(cg_callsites_stream, line); ) {
         bo::trim(line);
         std::vector<std::string> splits;
-        bo::algorithm::split(splits, line, bo::is_any_of(","));;
-        assert(splits.size() == 2);
+        bo::algorithm::split(splits, line, bo::is_any_of(","));
+        if (splits.size() < 2) continue;
         if (not find_nodes(G, splits[0]).empty()) {
             if (cg_distance.find(splits[1]) != cg_distance.end()) {
                 if (bb_distance.find(splits[0]) != bb_distance.end()) {

@@ -29,7 +29,20 @@ if [ -z "$TMPDIR" ]; then echo "Couldn't find temporary directory ($3)."; exit 1
 binaries=$(find $BINARIES -maxdepth 1 -name "*.0.0.*.bc" | rev | cut -d. -f5- | rev)
 if [ -z "$binaries" ]; then echo "Couldn't find any binaries in folder $BINARIES."; exit; fi
 
-if [ -z $(which python) ] && [ -z $(which python3) ]; then echo "Please install Python"; exit 1; fi
+if [ -z "$(which python3 2>/dev/null)" ] && [ -z "$(which python 2>/dev/null)" ]; then
+  echo "Please install Python"
+  exit 1
+fi
+
+DIST_BIN="$AFLGO/distance/distance_calculator/distance.bin"
+DIST_PY="$AFLGO/distance/distance_calculator/distance.py"
+if [ -x "$DIST_BIN" ]; then
+  DIST_CMD="$DIST_BIN"
+elif [ -n "$(which python3 2>/dev/null)" ]; then
+  DIST_CMD="python3 $DIST_PY"
+else
+  DIST_CMD="python $DIST_PY"
+fi
 #if python -c "import pydotplus"; then echo "Install python package: pydotplus (sudo pip install pydotplus)"; exit 1; fi
 #if python -c "import pydotplus; import networkx"; then echo "Install python package: networkx (sudo pip install networkx)"; exit 1; fi
 
@@ -98,7 +111,7 @@ next_step
 if [ $RESUME -le $STEP ]; then
   echo "($STEP) Computing distance for call graph .."
 
-  $AFLGO/distance/distance_calculator/distance.py -d $TMPDIR/dot-files/callgraph.dot -t $TMPDIR/Ftargets.txt -n $TMPDIR/Fnames.txt -o $TMPDIR/distance.callgraph.txt > $TMPDIR/step${STEP}.log 2>&1 || FAIL=1
+  $DIST_CMD -d $TMPDIR/dot-files/callgraph.dot -t $TMPDIR/Ftargets.txt -n $TMPDIR/Fnames.txt -o $TMPDIR/distance.callgraph.txt > $TMPDIR/step${STEP}.log 2>&1 || FAIL=1
 
   if [ $(cat $TMPDIR/distance.callgraph.txt | wc -l) -eq 0 ]; then
     FAIL=1
@@ -124,7 +137,7 @@ if [ $RESUME -le $STEP ]; then
 
     #Compute distance
     printf "\nComputing distance for $f..\n"
-    $AFLGO/distance/distance_calculator/distance.py -d $f -t $TMPDIR/BBtargets.txt -n $TMPDIR/BBnames.txt -s $TMPDIR/BBcalls.txt -c $TMPDIR/distance.callgraph.txt -o ${f}.distances.txt >> $TMPDIR/step${STEP}.log 2>&1 #|| FAIL=1
+    $DIST_CMD -d $f -t $TMPDIR/BBtargets.txt -n $TMPDIR/BBnames.txt -s $TMPDIR/BBcalls.txt -c $TMPDIR/distance.callgraph.txt -o ${f}.distances.txt >> $TMPDIR/step${STEP}.log 2>&1 #|| FAIL=1
     if [ $? -ne 0 ]; then
       echo -e "\e[93;1m[!]\e[0m Could not calculate distance for $f."
     fi
