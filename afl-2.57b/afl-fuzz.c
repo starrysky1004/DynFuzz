@@ -320,6 +320,11 @@ static u32 num_targets = 0;
 static u8 dynamic_weight_enabled = DYN_WEIGHT_ENABLED;
 static u64 weight_stats_last_exec = 0;
 static s32 cur_target_idx = -1;
+static double cur_target_avg_dist = -1.0;
+
+static s32 select_target_for_exec(void);
+static s32 update_targets_for_exec(u8 has_new_coverage);
+static void mark_target_triggered(u32 target_idx);
 
 #endif // AFLGO_IMPL
 
@@ -3415,8 +3420,11 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
     case FAULT_CRASH:
 
 #if AFLGO_IMPL
-      if (dynamic_weight_enabled && num_targets > 0 && cur_target_idx >= 0)
+      if (dynamic_weight_enabled && num_targets > 0 && cur_target_idx >= 0 &&
+          cur_target_avg_dist >= 0 &&
+          cur_target_avg_dist <= TARGET_TRIGGER_MAX_DIST) {
         mark_target_triggered((u32)cur_target_idx);
+      }
 #endif // AFLGO_IMPL
 
 keep_as_crash:
@@ -4929,8 +4937,8 @@ static double calculate_efficiency_factor(struct dynamic_weight_state* state) {
   
   // Simplified version: E(t) = 0.2 + min(1.3, 10 × η_t)
   double factor = EFFICIENCY_MIN + 
-                  (state->efficiency_rate * 10.0 < 1.3 ? 
-                   state->efficiency_rate * 10.0 : 1.3);
+                  (state->efficiency_rate * EFFICIENCY_SCALE < 1.3 ? 
+                   state->efficiency_rate * EFFICIENCY_SCALE : 1.3);
   
   // Clamp to [0.2, 1.5]
   if (factor < EFFICIENCY_MIN) factor = EFFICIENCY_MIN;
@@ -5073,6 +5081,7 @@ static s32 select_target_for_exec(void) {
     }
   }
 
+  cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
   return best_idx;
 }
 
@@ -5106,6 +5115,7 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
   if (best_idx >= 0) update_target_success((u32)best_idx, has_new_coverage);
 
   cur_target_idx = best_idx;
+  cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
   return best_idx;
 }
 
