@@ -22,6 +22,15 @@ DIST_BIN = PROJ_ROOT / "distance/distance_calculator/distance.bin"
 DIST_PY  = PROJ_ROOT / "distance/distance_calculator/distance.py"
 
 
+def _log_line(log_p, text):
+    with log_p.open("a") as f:
+        f.write(text.rstrip() + "\n")
+
+
+def _log_cmd(log_p, cmd):
+    _log_line(log_p, f"$ {' '.join(str(c) for c in cmd)}")
+
+
 def next_step(args):
     global STEP
     STEP += 1
@@ -76,6 +85,8 @@ def opt_callgraph(args, binary):
            "-o", "/dev/null"]
     log_p = args.temporary_directory / f"step{STEP}.log"
     with log_p.open("w") as f:
+        f.write("$ " + " ".join(str(c) for c in cmd) + "\n")
+        f.flush()
         try:
             subprocess.run(cmd, stderr=f, check=True, cwd=dot_files)
         except subprocess.CalledProcessError:
@@ -110,7 +121,7 @@ def construct_callgraph(args, binaries):
 
 
 def exec_distance_prog(dot, targets, out, names, cg_distance=None,
-                       cg_callsites=None, py_version=False):
+                       cg_callsites=None, py_version=False, log_p=None):
     """
     Args:
         dot: Path to dot-file representing the graph.
@@ -133,6 +144,12 @@ def exec_distance_prog(dot, targets, out, names, cg_distance=None,
                     "-s", cg_callsites])
     pipe = subprocess.PIPE
     r = subprocess.run(cmd, stdout=pipe, stderr=pipe, check=True)
+    if log_p is not None:
+        _log_cmd(log_p, cmd)
+        if r.stdout:
+            _log_line(log_p, r.stdout.decode(errors="replace"))
+        if r.stderr:
+            _log_line(log_p, r.stderr.decode(errors="replace"))
     return r
 
 
@@ -173,7 +190,8 @@ def calculating_distances(args):
                     ftargets,
                     callgraph_distance,
                     fnames,
-                    py_version=args.python_only)
+                    py_version=args.python_only,
+                    log_p=log_p)
         except subprocess.CalledProcessError as err:
             with log_p.open("w") as f:
                 f.write(err.stderr.decode())
@@ -190,10 +208,15 @@ def calculating_distances(args):
 
     # Helper
     def calculate_cfg_distance_from_file(cfg: Path):
-        if cfg.stat().st_size == 0: return
+        log_p = args.temporary_directory / f"step{STEP}.log"
+        if cfg.stat().st_size == 0:
+            _log_line(log_p, f"Skip empty CFG: {cfg}")
+            return
         dd_cleanup(cfg)     # for python version
         name = cfg.name.split('.')[-2]
-        if name not in callgraph_dot: return
+        if name not in callgraph_dot:
+            _log_line(log_p, f"Skip CFG not in callgraph: {cfg}")
+            return
         outname = name + ".distances.txt"
         outpath = cfg.parent / outname
         exec_distance_prog(
@@ -203,7 +226,8 @@ def calculating_distances(args):
                 bbnames,
                 callgraph_distance,
                 bbcalls,
-                py_version=args.python_only)
+                py_version=args.python_only,
+                log_p=log_p)
     print(f"({STEP}) Computing distance for control-flow graphs (this might "
           "take a while)")
     with ThreadPoolExecutor(max_workers=mp.cpu_count()) as executor:
