@@ -26,6 +26,21 @@
 
 #include "types.h"
 
+// AFLGo shared memory layout (used by runtime and instrumentation)
+#define MAX_TARGETS 1000
+
+#if (defined (__x86_64__) || defined (__arm64__) || defined (__aarch64__))
+#define AFLGO_TARGET_ENTRY_SIZE 16
+#define AFLGO_DISTANCE_COUNT_OFFSET (MAP_SIZE + 8)
+#else
+#define AFLGO_TARGET_ENTRY_SIZE 8
+#define AFLGO_DISTANCE_COUNT_OFFSET (MAP_SIZE + 4)
+#endif
+
+#define AFLGO_DISTANCE_OFFSET MAP_SIZE
+#define AFLGO_TARGET_DIST_OFFSET (MAP_SIZE + 16)
+#define AFLGO_SHM_SIZE (MAP_SIZE + 16 + (MAX_TARGETS * AFLGO_TARGET_ENTRY_SIZE))
+
 #if AFLGO_IMPL
 
 #define MAX_FACTOR 32
@@ -64,6 +79,7 @@ struct dynamic_weight_state {
   // Distance trend
   double distance_history[DISTANCE_HISTORY_SIZE];
   u32 distance_history_pos;
+  u32 distance_history_count;
   double initial_distance;  // d_0
   double prev_distance;     // d_{t-100}
   

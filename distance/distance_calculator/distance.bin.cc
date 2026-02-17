@@ -14,6 +14,7 @@
 #include <iostream>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace po = boost::program_options;
 namespace bo = boost;
@@ -32,6 +33,17 @@ struct Edge {
 typedef bo::property<bo::graph_name_t, std::string> graph_p;
 typedef bo::adjacency_list<bo::vecS, bo::vecS, bo::directedS, Vertex, Edge, graph_p> graph_t;
 typedef bo::graph_traits<graph_t>::vertex_descriptor vertex_desc;
+
+struct target_node_info {
+    vertex_desc node;
+    int weight;
+    int idx;
+};
+
+struct cfg_target_info {
+    std::string name;
+    std::vector<vertex_desc> nodes;
+};
 
 static bool is_cg;
 
@@ -81,17 +93,40 @@ inline void init_distances_from(const graph_t &G, vertex_desc from, std::vector<
 void distance(
     const graph_t &G,
     const std::string &name,
-    const std::vector<std::pair<vertex_desc, int>> &targets,  // (vertex, weight) pairs
+    const std::vector<target_node_info> &targets,  // (vertex, weight, idx) tuples
+    const std::vector<cfg_target_info> &cfg_targets,
     std::ofstream &out,
     unordered_map<std::string, double> &bb_distance,
     unordered_map<std::string, int> &bb_weights
 ) {
     if (not is_cg and bb_distance.find(name) != bb_distance.end()) {
-        out << name << "," << bo::lexical_cast<std::string>(10 * bb_distance[name]) << "\n";
+        int closest_idx = -1;
+        int closest_dist = -1;
+        std::vector<vertex_desc> current_nodes = find_nodes(G, name);
+        for (auto n : current_nodes) {
+            std::vector<int> distances(bo::num_vertices(G), 0);
+            init_distances_from(G, n, distances);
+            for (size_t i = 0; i < cfg_targets.size(); i++) {
+                int best = -1;
+                for (auto t : cfg_targets[i].nodes) {
+                    auto shortest = distances[t];
+                    if (shortest == 0 && n != t) continue;
+                    if (best < 0 || shortest < best) best = shortest;
+                }
+                if (best >= 0 && (closest_idx < 0 || best < closest_dist)) {
+                    closest_idx = static_cast<int>(i);
+                    closest_dist = best;
+                }
+            }
+        }
+        out << name << "," << bo::lexical_cast<std::string>(10 * bb_distance[name])
+            << "," << closest_idx << "," << closest_dist << "\n";
         return;
     }
 
     double distance = -1;
+    int closest_idx = -1;
+    int closest_dist = -1;
     for (vertex_desc n : find_nodes(G, name)) {
         std::vector<int> distances(bo::num_vertices(G), 0);
         init_distances_from(G, n, distances);
@@ -100,13 +135,17 @@ void distance(
         double total_weight = 0.0;
         if (is_cg) {
             // Weighted harmonic distance for call graph
-            for (auto &target_pair : targets) {
-                vertex_desc t = target_pair.first;
-                int weight = target_pair.second;
+            for (auto &target : targets) {
+                vertex_desc t = target.node;
+                int weight = target.weight;
                 auto shortest = distances[t];           // shortest distance from n to t
                 if (shortest == 0 and n != t) continue; // not reachable
                 d += weight / (1.0 + static_cast<double>(shortest));
                 total_weight += weight;
+                if (closest_idx < 0 || shortest < closest_dist) {
+                    closest_idx = target.idx;
+                    closest_dist = shortest;
+                }
             }
         } else {
             for (auto &bb_d_entry : bb_distance) {
@@ -130,6 +169,19 @@ void distance(
                     total_weight += weight;
                 }
             }
+
+            for (size_t i = 0; i < cfg_targets.size(); i++) {
+                int best = -1;
+                for (auto t : cfg_targets[i].nodes) {
+                    auto shortest = distances[t];
+                    if (shortest == 0 and n != t) continue;
+                    if (best < 0 || shortest < best) best = shortest;
+                }
+                if (best >= 0 && (closest_idx < 0 || best < closest_dist)) {
+                    closest_idx = static_cast<int>(i);
+                    closest_dist = best;
+                }
+            }
         }
         double tmp = (d != 0) ? total_weight / d : -1;
         if (d != 0 and (distance == -1 or distance > tmp)) {
@@ -138,18 +190,23 @@ void distance(
     }
 
     if (distance != -1) {
-        out << name << "," << bo::lexical_cast<std::string>(distance) << "\n";
+        out << name << "," << bo::lexical_cast<std::string>(distance)
+            << "," << closest_idx << "," << closest_dist << "\n";
     }
 }
 
-std::vector<std::pair<vertex_desc, int>> cg_calculation(
+std::vector<target_node_info> cg_calculation(
     graph_t &G,
     std::ifstream &target_stream
 ) {
     cout << "Loading targets with weights..\n";
-    std::vector<std::pair<vertex_desc, int>> targets;  // (vertex, weight) pairs
+    std::vector<target_node_info> targets;  // (vertex, weight, idx) tuples
+    int target_idx = 0;
     for (std::string line; getline(target_stream, line); ) {
+        size_t hash = line.find('#');
+        if (hash != std::string::npos) line = line.substr(0, hash);
         bo::trim(line);
+        if (line.empty()) continue;
         // Parse "function_name weight" format
         std::vector<std::string> parts;
         bo::algorithm::split(parts, line, bo::is_any_of(" \t"));
@@ -167,9 +224,10 @@ std::vector<std::pair<vertex_desc, int>> cg_calculation(
         }
         
         for (auto t : find_nodes(G, func_name)) {
-            targets.push_back({t, weight});
+            targets.push_back({t, weight, target_idx});
             cout << "Added target " << func_name << " with weight " << weight << "\n";
         }
+        target_idx++;
     }
     if (targets.empty()) {
         cout << "No targets available\n";
@@ -178,16 +236,17 @@ std::vector<std::pair<vertex_desc, int>> cg_calculation(
     return targets;
 }
 
-std::vector<std::pair<vertex_desc, int>> cfg_calculation(
+std::vector<target_node_info> cfg_calculation(
     graph_t &G,
     std::ifstream &targets_stream,
     std::ifstream &cg_distance_stream,
     std::ifstream &cg_callsites_stream,
     unordered_map<std::string, double> &cg_distance,
     unordered_map<std::string, double> &bb_distance,
-    unordered_map<std::string, int> &bb_weights
+    unordered_map<std::string, int> &bb_weights,
+    std::vector<cfg_target_info> &cfg_targets
 ) {
-    std::vector<std::pair<vertex_desc, int>> targets;
+    std::vector<target_node_info> targets;
     for (std::string line; getline(cg_distance_stream, line); ) {
         bo::trim(line);
         std::vector<std::string> splits;
@@ -219,7 +278,10 @@ std::vector<std::pair<vertex_desc, int>> cfg_calculation(
     }
     cout << "Adding target BBs with weights (if any)..\n";
     for (std::string line; getline(targets_stream, line); ) {
+        size_t hash = line.find('#');
+        if (hash != std::string::npos) line = line.substr(0, hash);
         bo::trim(line);
+        if (line.empty()) continue;
         // Parse "file:line weight" format
         std::vector<std::string> parts;
         bo::algorithm::split(parts, line, bo::is_any_of(" \t"));
@@ -236,12 +298,12 @@ std::vector<std::pair<vertex_desc, int>> cfg_calculation(
             }
         }
         
-        std::vector<std::string> splits;
-        bo::algorithm::split(splits, target_loc, bo::is_any_of("/"));;
         size_t found = target_loc.find_last_of('/');
         if (found != std::string::npos)
             target_loc = target_loc.substr(found+1);
-        if (not find_nodes(G, splits[0]).empty()) {
+        std::vector<vertex_desc> nodes = find_nodes(G, target_loc);
+        cfg_targets.push_back({target_loc, nodes});
+        if (!nodes.empty()) {
             bb_distance[target_loc] = 0.0;
             bb_weights[target_loc] = weight;  // Store weight
             cout << "Added target BB " << target_loc << " with weight " << weight << "!\n";
@@ -315,7 +377,8 @@ int main(int argc, char *argv[]) {
 
     std::ifstream targets_stream = open_file(vm["targets"].as<std::string>());
     std::ifstream names = open_file(vm["names"].as<std::string>());
-    std::vector<std::pair<vertex_desc, int>> targets;  // (vertex, weight) pairs
+    std::vector<target_node_info> targets;  // (vertex, weight, idx) tuples
+    std::vector<cfg_target_info> cfg_targets;
     unordered_map<std::string, double> cg_distance;
     unordered_map<std::string, double> bb_distance;
     unordered_map<std::string, int> bb_weights;  // Store BB weights
@@ -339,7 +402,8 @@ int main(int argc, char *argv[]) {
         std::string &caller = splits.end()[-2];
         cout << "Loading cg_distance for function '" << caller << "'..\n";
         targets = cfg_calculation(graph, targets_stream, cg_distance_stream,
-                                  cg_callsites_stream, cg_distance, bb_distance, bb_weights);
+                                  cg_callsites_stream, cg_distance, bb_distance, bb_weights,
+                                  cfg_targets);
     }
 
     cout << "Calculating dynamic weighted distance..\n";
@@ -347,7 +411,7 @@ int main(int argc, char *argv[]) {
     std::ofstream outstream(vm["out"].as<std::string>());
     for (std::string line; getline(names, line); ) {
         bo::trim(line);
-        distance(graph, line, targets, outstream, bb_distance, bb_weights);
+        distance(graph, line, targets, cfg_targets, outstream, bb_distance, bb_weights);
     }
 
     return 0;

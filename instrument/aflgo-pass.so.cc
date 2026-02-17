@@ -26,6 +26,8 @@
 #include <string>
 #include <sstream>
 #include <list>
+#include <algorithm>
+#include <vector>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -52,6 +54,27 @@
 #endif
 
 using namespace llvm;
+
+struct bb_dist_info {
+  int distance;
+  int target_idx;
+  int target_dist;
+};
+
+static void split_csv_line(const std::string &line,
+                           std::vector<std::string> &parts) {
+  parts.clear();
+  size_t start = 0;
+  while (start <= line.size()) {
+    size_t pos = line.find(',', start);
+    if (pos == std::string::npos) {
+      parts.push_back(line.substr(start));
+      break;
+    }
+    parts.push_back(line.substr(start, pos - start));
+    start = pos + 1;
+  }
+}
 
 cl::opt<std::string> DistanceFile(
     "distance",
@@ -126,7 +149,7 @@ static void getDebugLoc(const Instruction *I, std::string &Filename,
     Line = oDILoc.getLineNumber();
     Filename = oDILoc.getFilename().str();
 
-    if (filename.empty()) {
+    if (Filename.empty()) {
       Line = cDILoc.getLineNumber();
       Filename = cDILoc.getFilename().str();
     }
@@ -179,7 +202,7 @@ bool AFLCoverage::runOnModule(Module &M) {
   }
 
   std::map<std::string, int> targets;  // target -> weight mapping
-  std::map<std::string, int> bb_to_dis;
+  std::map<std::string, bb_dist_info> bb_to_dis;
   std::vector<std::string> basic_blocks;
 
   if (!TargetsFile.empty()) {
@@ -217,11 +240,18 @@ bool AFLCoverage::runOnModule(Module &M) {
       std::string line;
       while (getline(cf, line)) {
 
-        std::size_t pos = line.find(",");
-        std::string bb_name = line.substr(0, pos);
-        int bb_dis = (int) (100.0 * atof(line.substr(pos + 1, line.length()).c_str()));
+        std::vector<std::string> parts;
+        split_csv_line(line, parts);
+        if (parts.size() < 2) continue;
 
-        bb_to_dis.emplace(bb_name, bb_dis);
+        std::string bb_name = parts[0];
+        int bb_dis = (int)(100.0 * atof(parts[1].c_str()));
+        int target_idx = -1;
+        int target_dist = -1;
+        if (parts.size() >= 3) target_idx = atoi(parts[2].c_str());
+        if (parts.size() >= 4) target_dist = atoi(parts[3].c_str());
+
+        bb_to_dis.emplace(bb_name, bb_dist_info{bb_dis, target_idx, target_dist});
         basic_blocks.push_back(bb_name);
 
       }
@@ -422,12 +452,12 @@ bool AFLCoverage::runOnModule(Module &M) {
 
 #ifdef __x86_64__
     IntegerType *LargestType = Int64Ty;
-    ConstantInt *MapCntLoc = ConstantInt::get(LargestType, MAP_SIZE + 8);
+    ConstantInt *MapCntLoc = ConstantInt::get(LargestType, AFLGO_DISTANCE_COUNT_OFFSET);
 #else
     IntegerType *LargestType = Int32Ty;
-    ConstantInt *MapCntLoc = ConstantInt::get(LargestType, MAP_SIZE + 4);
+    ConstantInt *MapCntLoc = ConstantInt::get(LargestType, AFLGO_DISTANCE_COUNT_OFFSET);
 #endif
-    ConstantInt *MapDistLoc = ConstantInt::get(LargestType, MAP_SIZE);
+    ConstantInt *MapDistLoc = ConstantInt::get(LargestType, AFLGO_DISTANCE_OFFSET);
     ConstantInt *One = ConstantInt::get(LargestType, 1);
 
     /* Get globals for the SHM region and the previous location. Note that
@@ -444,10 +474,14 @@ bool AFLCoverage::runOnModule(Module &M) {
     for (auto &F : M) {
 
       int distance = -1;
+      int target_idx = -1;
+      int target_dist = -1;
 
       for (auto &BB : F) {
 
         distance = -1;
+        target_idx = -1;
+        target_dist = -1;
 
         if (is_aflgo) {
 
@@ -479,10 +513,12 @@ bool AFLCoverage::runOnModule(Module &M) {
               /* Find distance for BB */
 
               if (AFL_R(100) < dinst_ratio) {
-                std::map<std::string,int>::iterator it;
-                for (it = bb_to_dis.begin(); it != bb_to_dis.end(); ++it)
-                  if (it->first.compare(bb_name) == 0)
-                    distance = it->second;
+                auto it = bb_to_dis.find(bb_name);
+                if (it != bb_to_dis.end()) {
+                  distance = it->second.distance;
+                  target_idx = it->second.target_idx;
+                  target_dist = it->second.target_dist;
+                }
 
               }
             }
@@ -552,6 +588,38 @@ bool AFLCoverage::runOnModule(Module &M) {
 
           Value *IncrCnt = IRB.CreateAdd(MapCnt, One);
           IRB.CreateStore(IncrCnt, MapCntPtr)
+              ->setMetadata(M.getMDKindID("nosanitize"), MDNode::get(C, None));
+
+        }
+
+        if (target_idx >= 0 && target_idx < MAX_TARGETS && target_dist >= 0) {
+
+          u64 base = AFLGO_TARGET_DIST_OFFSET +
+                     static_cast<u64>(target_idx) * AFLGO_TARGET_ENTRY_SIZE;
+          ConstantInt *TargetDistLoc =
+              ConstantInt::get(LargestType, base);
+          ConstantInt *TargetCntLoc =
+              ConstantInt::get(LargestType, base + (AFLGO_TARGET_ENTRY_SIZE / 2));
+
+          ConstantInt *TargetDistance =
+              ConstantInt::get(LargestType, (unsigned) target_dist);
+
+          Value *TargetDistPtr = IRB.CreateBitCast(
+              IRB.CreateGEP(MapPtr, TargetDistLoc), LargestType->getPointerTo());
+          LoadInst *TargetDist = IRB.CreateLoad(TargetDistPtr);
+          TargetDist->setMetadata(M.getMDKindID("nosanitize"), MDNode::get(C, None));
+
+          Value *IncrTargetDist = IRB.CreateAdd(TargetDist, TargetDistance);
+          IRB.CreateStore(IncrTargetDist, TargetDistPtr)
+              ->setMetadata(M.getMDKindID("nosanitize"), MDNode::get(C, None));
+
+          Value *TargetCntPtr = IRB.CreateBitCast(
+              IRB.CreateGEP(MapPtr, TargetCntLoc), LargestType->getPointerTo());
+          LoadInst *TargetCnt = IRB.CreateLoad(TargetCntPtr);
+          TargetCnt->setMetadata(M.getMDKindID("nosanitize"), MDNode::get(C, None));
+
+          Value *IncrTargetCnt = IRB.CreateAdd(TargetCnt, One);
+          IRB.CreateStore(IncrTargetCnt, TargetCntPtr)
               ->setMetadata(M.getMDKindID("nosanitize"), MDNode::get(C, None));
 
         }

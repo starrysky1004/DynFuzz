@@ -179,8 +179,8 @@ static void setup_shm(void) {
   u8* shm_str;
 
 #if AFLGO_IMPL
-  // Allocate 16 more bytes (used by afl-fuzz distances)
-  shm_id = shmget(IPC_PRIVATE, MAP_SIZE + 16, IPC_CREAT | IPC_EXCL | 0600);
+  // Allocate extra space for AFLGo distance + per-target stats
+  shm_id = shmget(IPC_PRIVATE, AFLGO_SHM_SIZE, IPC_CREAT | IPC_EXCL | 0600);
 #else
   shm_id = shmget(IPC_PRIVATE, MAP_SIZE, IPC_CREAT | IPC_EXCL | 0600);
 #endif // AFLGO_IMPL
@@ -1170,4 +1170,3 @@ int main(int argc, char** argv) {
   exit(0);
 
 }
-

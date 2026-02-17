@@ -279,6 +279,7 @@ struct queue_entry {
 
 #if AFLGO_IMPL
   double distance;                    /* Distance to targets              */
+  s32 target_idx;                    /* Closest target index             */
 #endif // AFLGO_IMPL
 
   struct queue_entry *next,           /* Next element, if any             */
@@ -314,12 +315,11 @@ static double min_distance = -1.0;     /* Minimal distance for any input        
 static u32 t_x = 10;                   /* Time to exploitation (Default: 10 min) */
 
 // Dynamic weight tracking
-#define MAX_TARGETS 1000
 static struct dynamic_weight_state target_states[MAX_TARGETS];
-static struct dynamic_weight_state dynamic_weight_global;
 static u32 num_targets = 0;
-static double avg_static_weight = 0.0;
 static u8 dynamic_weight_enabled = DYN_WEIGHT_ENABLED;
+static u64 weight_stats_last_exec = 0;
+static s32 cur_target_idx = -1;
 
 #endif // AFLGO_IMPL
 
@@ -836,6 +836,7 @@ static void add_to_queue(u8* fname, u32 len, u8 passed_det) {
 #if AFLGO_IMPL
 
   q->distance = cur_distance;
+  q->target_idx = cur_target_idx;
 
   if (cur_distance > 0) {
 
@@ -956,8 +957,8 @@ static inline u8 has_new_bits(u8* virgin_map) {
 
   /* Calculate distance of current input to targets */
   
-  u64* total_distance = (u64*) (trace_bits + MAP_SIZE);
-  u64* total_count = (u64*) (trace_bits + MAP_SIZE + 8);
+  u64* total_distance = (u64*) (trace_bits + AFLGO_DISTANCE_OFFSET);
+  u64* total_count = (u64*) (trace_bits + AFLGO_DISTANCE_COUNT_OFFSET);
 
   if (*total_count > 0)
     cur_distance = (double) (*total_distance) / (double) (*total_count);
@@ -977,13 +978,14 @@ static inline u8 has_new_bits(u8* virgin_map) {
 
   /* Calculate distance of current input to targets */
 
-  u32* total_distance = (u32*)(trace_bits + MAP_SIZE);
-  u32* total_count = (u32*)(trace_bits + MAP_SIZE + 4);
+  u32* total_distance = (u32*)(trace_bits + AFLGO_DISTANCE_OFFSET);
+  u32* total_count = (u32*)(trace_bits + AFLGO_DISTANCE_COUNT_OFFSET);
 
   if (*total_count > 0) {
     cur_distance = (double) (*total_distance) / (double) (*total_count);
-  else
+  } else {
     cur_distance = -1.0;
+  }
 
 #  endif // AFLGO_IMPL
 
@@ -1445,8 +1447,8 @@ EXP_ST void setup_shm(void) {
   memset(virgin_crash, 255, MAP_SIZE);
 
 #if AFLGO_IMPL
-  /* Allocate 16 byte more for distance info */
-  shm_id = shmget(IPC_PRIVATE, MAP_SIZE + 16, IPC_CREAT | IPC_EXCL | 0600);
+  /* Allocate extra space for AFLGo distance + per-target stats */
+  shm_id = shmget(IPC_PRIVATE, AFLGO_SHM_SIZE, IPC_CREAT | IPC_EXCL | 0600);
 #else
   shm_id = shmget(IPC_PRIVATE, MAP_SIZE, IPC_CREAT | IPC_EXCL | 0600);
 #endif // AFLGO_IMPL
@@ -2375,7 +2377,7 @@ static u8 run_target(char** argv, u32 timeout) {
      territory. */
 
 #if AFLGO_IMPL
-  memset(trace_bits, 0, MAP_SIZE + 16);
+  memset(trace_bits, 0, AFLGO_SHM_SIZE);
 #else
   memset(trace_bits, 0, MAP_SIZE);
 #endif // AFLGO_IMPL
@@ -2717,8 +2719,12 @@ static u8 calibrate_case(char** argv, struct queue_entry* q, u8* use_mem,
 
       /* This calculates cur_distance */
       has_new_bits(virgin_bits);
+      if (dynamic_weight_enabled && num_targets > 0) {
+        cur_target_idx = select_target_for_exec();
+      }
 
       q->distance = cur_distance;
+      q->target_idx = cur_target_idx;
       if (cur_distance > 0) {
 
         if (max_distance <= 0) {
@@ -3277,8 +3283,7 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
 
 #if AFLGO_IMPL
     if (dynamic_weight_enabled && num_targets > 0) {
-      update_global_success(hnb == 2);
-      if (cur_distance > 0) update_global_distance(cur_distance);
+      update_targets_for_exec(hnb == 2);
     }
 #endif // AFLGO_IMPL
 
@@ -3328,6 +3333,12 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
 
     keeping = 1;
 
+  } else {
+#if AFLGO_IMPL
+    if (dynamic_weight_enabled && num_targets > 0) {
+      update_targets_for_exec(0);
+    }
+#endif // AFLGO_IMPL
   }
 
   switch (fault) {
@@ -3404,7 +3415,8 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
     case FAULT_CRASH:
 
 #if AFLGO_IMPL
-      if (dynamic_weight_enabled && num_targets > 0) mark_global_triggered();
+      if (dynamic_weight_enabled && num_targets > 0 && cur_target_idx >= 0)
+        mark_target_triggered((u32)cur_target_idx);
 #endif // AFLGO_IMPL
 
 keep_as_crash:
@@ -4967,16 +4979,20 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->efficiency_factor * 
                           state->distance_factor;
   // Log weight stats every 100 executions
-  if (weight_stats_log && dynamic_weight_enabled && (total_execs % 100 == 0)) {
+  if (weight_stats_log && dynamic_weight_enabled && (total_execs % 100 == 0) &&
+      weight_stats_last_exec != total_execs) {
     fprintf(weight_stats_log, "%llu,%u,%.2f\n",
             (unsigned long long)total_execs, state->static_weight,
             state->dynamic_weight);
     fflush(weight_stats_log);
+    weight_stats_last_exec = total_execs;
   }
 }
 
-static void update_global_success(u8 has_new_coverage) {
-  struct dynamic_weight_state* state = &dynamic_weight_global;
+static void update_target_success(u32 target_idx, u8 has_new_coverage) {
+  if (target_idx >= num_targets) return;
+
+  struct dynamic_weight_state* state = &target_states[target_idx];
 
   // Update success/failure counts
   if (has_new_coverage) {
@@ -5000,8 +5016,10 @@ static void update_global_success(u8 has_new_coverage) {
   update_dynamic_weight(state);
 }
 
-static void update_global_distance(double distance) {
-  struct dynamic_weight_state* state = &dynamic_weight_global;
+static void update_target_distance(u32 target_idx, double distance) {
+  if (target_idx >= num_targets) return;
+
+  struct dynamic_weight_state* state = &target_states[target_idx];
 
   // Store initial distance
   if (state->initial_distance <= 0) {
@@ -5009,23 +5027,86 @@ static void update_global_distance(double distance) {
   }
 
   // Store distance in circular buffer
-  state->distance_history[state->distance_history_pos] = distance;
-  state->distance_history_pos =
-    (state->distance_history_pos + 1) % DISTANCE_HISTORY_SIZE;
+  u32 pos = state->distance_history_pos;
+  double old = state->distance_history[pos];
+  state->distance_history[pos] = distance;
 
-  // Update previous distance every 100 executions
-  if (state->distance_history_pos % 100 == 0) {
-    state->prev_distance = state->distance_history[
-      (state->distance_history_pos - 100 + DISTANCE_HISTORY_SIZE) %
-      DISTANCE_HISTORY_SIZE];
+  if (state->distance_history_count < DISTANCE_HISTORY_SIZE) {
+    state->distance_history_count++;
+  } else {
+    state->prev_distance = old;
   }
+
+  state->distance_history_pos = (pos + 1) % DISTANCE_HISTORY_SIZE;
 
   update_dynamic_weight(state);
 }
 
-static void mark_global_triggered(void) {
-  dynamic_weight_global.has_triggered = 1;
-  update_dynamic_weight(&dynamic_weight_global);
+static void mark_target_triggered(u32 target_idx) {
+  if (target_idx >= num_targets) return;
+  target_states[target_idx].has_triggered = 1;
+  update_dynamic_weight(&target_states[target_idx]);
+}
+
+static s32 select_target_for_exec(void) {
+  if (!dynamic_weight_enabled || !num_targets) return -1;
+
+  s32 best_idx = -1;
+  double best_avg = 0.0;
+
+#ifdef __x86_64__
+  u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
+#else
+  u32* target_stats = (u32*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
+#endif
+
+  for (u32 i = 0; i < num_targets; i++) {
+    u64 sum = target_stats[i * 2];
+    u64 cnt = target_stats[i * 2 + 1];
+
+    if (!cnt) continue;
+
+    double avg = (double)sum / (double)cnt;
+    if (best_idx < 0 || avg < best_avg) {
+      best_idx = (s32)i;
+      best_avg = avg;
+    }
+  }
+
+  return best_idx;
+}
+
+static s32 update_targets_for_exec(u8 has_new_coverage) {
+  if (!dynamic_weight_enabled || !num_targets) return -1;
+
+  s32 best_idx = -1;
+  double best_avg = 0.0;
+
+#ifdef __x86_64__
+  u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
+#else
+  u32* target_stats = (u32*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
+#endif
+
+  for (u32 i = 0; i < num_targets; i++) {
+    u64 sum = target_stats[i * 2];
+    u64 cnt = target_stats[i * 2 + 1];
+
+    if (!cnt) continue;
+
+    double avg = (double)sum / (double)cnt;
+    update_target_distance(i, avg);
+
+    if (best_idx < 0 || avg < best_avg) {
+      best_idx = (s32)i;
+      best_avg = avg;
+    }
+  }
+
+  if (best_idx >= 0) update_target_success((u32)best_idx, has_new_coverage);
+
+  cur_target_idx = best_idx;
+  return best_idx;
 }
 
 static void load_dynamic_targets(void) {
@@ -5041,8 +5122,6 @@ static void load_dynamic_targets(void) {
   }
 
   char line[512];
-  u64 static_weight_sum = 0;
-
   while (fgets(line, sizeof(line), targets)) {
     char* hash = strchr(line, '#');
     if (hash) *hash = 0;
@@ -5076,7 +5155,7 @@ static void load_dynamic_targets(void) {
     }
 
     init_dynamic_weight_state(&target_states[num_targets], p, weight);
-    static_weight_sum += weight;
+    update_dynamic_weight(&target_states[num_targets]);
     num_targets++;
   }
 
@@ -5087,11 +5166,6 @@ static void load_dynamic_targets(void) {
     dynamic_weight_enabled = 0;
     return;
   }
-
-  avg_static_weight = (double)static_weight_sum / (double)num_targets;
-  init_dynamic_weight_state(&dynamic_weight_global, "avg_static_weight",
-                            (u32)(avg_static_weight + 0.5));
-  update_dynamic_weight(&dynamic_weight_global);
 }
 
 #endif // AFLGO_IMPL
@@ -5209,16 +5283,20 @@ static u32 calculate_score(struct queue_entry* q) {
 
   }
 
-  // Apply global dynamic weight factor if enabled
-  if (dynamic_weight_enabled && num_targets > 0 &&
-      dynamic_weight_global.dynamic_weight > 0) {
-    // Normalize weight impact: [10, 100] -> [0.5, 2.0]
-    double weight_factor =
-      1.0 + (dynamic_weight_global.dynamic_weight - 50.0) / 50.0;
-    if (weight_factor < 0.5) weight_factor = 0.5;
-    if (weight_factor > 2.0) weight_factor = 2.0;
+  // Apply per-target dynamic weight factor if enabled
+  if (dynamic_weight_enabled && num_targets > 0) {
+    s32 target_idx = q->target_idx;
+    if (target_idx >= 0 && (u32)target_idx < num_targets) {
+      double target_weight = target_states[target_idx].dynamic_weight;
+      if (target_weight > 0) {
+        // Normalize weight impact: [10, 100] -> [0.5, 2.0]
+        double weight_factor = 1.0 + (target_weight - 50.0) / 50.0;
+        if (weight_factor < 0.5) weight_factor = 0.5;
+        if (weight_factor > 2.0) weight_factor = 2.0;
 
-    power_factor *= weight_factor;
+        power_factor *= weight_factor;
+      }
+    }
   }
 
   perf_score *= power_factor;

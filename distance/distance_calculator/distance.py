@@ -5,6 +5,9 @@ import collections
 import functools
 import networkx as nx
 
+bb_weights = {}
+target_nodes = []
+
 
 class memoize:
   # From https://github.com/S2E/s2e-env/blob/master/s2e_env/utils/memoize.py
@@ -55,24 +58,51 @@ def find_nodes (name):
 ##################################
 def distance (name):
   if not is_cg and name in bb_distance.keys():
+    closest_idx = -1
+    closest_dist = None
+    current_nodes = find_nodes(name)
+    for idx, _t_name, nodes in target_nodes:
+      best = None
+      for n in current_nodes:
+        for t in nodes:
+          try:
+            path_len = nx.dijkstra_path_length(G, n, t)
+            if best is None or path_len < best:
+              best = path_len
+          except nx.NetworkXNoPath:
+            pass
+      if best is not None and (closest_dist is None or best < closest_dist):
+        closest_idx = idx
+        closest_dist = best
+    if closest_dist is None:
+      closest_dist = -1
     out.write(name)
     out.write(",")
     out.write(str(10 * bb_distance[name]))
+    out.write(",")
+    out.write(str(closest_idx))
+    out.write(",")
+    out.write(str(closest_dist))
     out.write("\n")
     return
   distance = -1
+  closest_idx = -1
+  closest_dist = -1.0
   for n in find_nodes (name):
     d = 0.0
     total_weight = 0.0
 
     if is_cg:
       # Weighted harmonic distance for call graph
-      for t, weight in targets:
+      for t, weight, t_idx in targets:
         try:
           shortest = nx.dijkstra_path_length (G, n, t)
           # Weighted contribution: weight / (1 + shortest)
           d += weight / (1.0 + shortest)
           total_weight += weight
+          if closest_idx < 0 or shortest < closest_dist:
+            closest_idx = t_idx
+            closest_dist = shortest
         except nx.NetworkXNoPath:
           pass
     else:
@@ -81,8 +111,8 @@ def distance (name):
         di = 0.0
         weight_i = 1.0
         # Get weight for this target if available
-        if hasattr(bb_distance, "weights") and t_name in bb_distance.weights:
-          weight_i = float(bb_distance.weights[t_name])
+        if t_name in bb_weights:
+          weight_i = float(bb_weights[t_name])
         
         ii = 0
         for t in find_nodes(t_name):
@@ -97,6 +127,20 @@ def distance (name):
           d += di / ii
           total_weight += weight_i
 
+      for idx, t_name, nodes in target_nodes:
+        shortest = None
+        for t in nodes:
+          try:
+            path_len = nx.dijkstra_path_length(G, n, t)
+            if shortest is None or path_len < shortest:
+              shortest = path_len
+          except nx.NetworkXNoPath:
+            pass
+        if shortest is not None:
+          if closest_idx < 0 or shortest < closest_dist:
+            closest_idx = idx
+            closest_dist = shortest
+
     # Final distance: total_weight / weighted_harmonic_sum
     if d != 0 and (distance == -1 or distance > total_weight / d) :
       distance = total_weight / d
@@ -105,6 +149,10 @@ def distance (name):
     out.write (name)
     out.write(",")
     out.write (str (distance))
+    out.write(",")
+    out.write(str(closest_idx))
+    out.write(",")
+    out.write(str(closest_dist))
     out.write ("\n")
 
 if __name__ == '__main__':
@@ -168,19 +216,21 @@ if __name__ == '__main__':
       print ("Adding target BBs with weights (if any)..")
       with open(args.targets, "r") as f:
         for l in f.readlines ():
-          parts = l.strip().split()
+          l = l.split("#", 1)[0].strip()
+          if not l:
+            continue
+          parts = l.split()
           if len(parts) >= 1:
             # Parse "file:line weight" format
             target_loc = parts[0]
             weight = int(parts[1]) if len(parts) >= 2 else 100
             s = target_loc.split("/")
             line = s[len(s) - 1]
-            if find_nodes(line):
+            nodes = find_nodes(line)
+            target_nodes.append((len(target_nodes), line, nodes))
+            if nodes:
               bb_distance[line] = 0  # distance to target is 0
-              # Store weight separately in a dict
-              if not hasattr(bb_distance, 'weights'):
-                bb_distance.weights = {}
-              bb_distance.weights[line] = weight
+              bb_weights[line] = weight
               print ("Added target BB %s with weight %d!" % (line, weight))
 
   # Process as CallGraph
@@ -191,14 +241,18 @@ if __name__ == '__main__':
     with open(args.targets, "r") as f:
       targets = []
       for line in f.readlines ():
-        line = line.strip ()
+        line = line.split("#", 1)[0].strip()
+        if not line:
+          continue
         # Parse "function_name weight" format
         parts = line.split()
         if len(parts) >= 1:
           func_name = parts[0]
           weight = int(parts[1]) if len(parts) >= 2 else 100
-          for target in find_nodes(func_name):
-            targets.append((target, weight))  # Store as (target_node, weight) tuple
+          nodes = find_nodes(func_name)
+          target_nodes.append((len(target_nodes), func_name, nodes))
+          for target in nodes:
+            targets.append((target, weight, len(target_nodes) - 1))  # (node, weight, target_idx)
 
     if (not targets and is_cg):
       print ("No targets available")
