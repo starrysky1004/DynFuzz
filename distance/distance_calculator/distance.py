@@ -57,6 +57,9 @@ def find_nodes (name):
 # Calculate Dynamic Weighted Distance
 ##################################
 def distance (name):
+  if name.endswith(":"):
+    name = name[:-1]
+
   if not is_cg and name in bb_distance.keys():
     closest_idx = -1
     closest_dist = None

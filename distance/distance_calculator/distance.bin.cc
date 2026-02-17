@@ -99,10 +99,15 @@ void distance(
     unordered_map<std::string, double> &bb_distance,
     unordered_map<std::string, int> &bb_weights
 ) {
-    if (not is_cg and bb_distance.find(name) != bb_distance.end()) {
+    std::string bb_name = name;
+    if (!bb_name.empty() && bb_name.back() == ':') {
+        bb_name.pop_back();
+    }
+
+    if (not is_cg and bb_distance.find(bb_name) != bb_distance.end()) {
         int closest_idx = -1;
         int closest_dist = -1;
-        std::vector<vertex_desc> current_nodes = find_nodes(G, name);
+        std::vector<vertex_desc> current_nodes = find_nodes(G, bb_name);
         for (auto n : current_nodes) {
             std::vector<int> distances(bo::num_vertices(G), 0);
             init_distances_from(G, n, distances);
@@ -119,7 +124,7 @@ void distance(
                 }
             }
         }
-        out << name << "," << bo::lexical_cast<std::string>(10 * bb_distance[name])
+        out << bb_name << "," << bo::lexical_cast<std::string>(10 * bb_distance[bb_name])
             << "," << closest_idx << "," << closest_dist << "\n";
         return;
     }
@@ -127,7 +132,7 @@ void distance(
     double distance = -1;
     int closest_idx = -1;
     int closest_dist = -1;
-    for (vertex_desc n : find_nodes(G, name)) {
+    for (vertex_desc n : find_nodes(G, bb_name)) {
         std::vector<int> distances(bo::num_vertices(G), 0);
         init_distances_from(G, n, distances);
 
@@ -190,7 +195,7 @@ void distance(
     }
 
     if (distance != -1) {
-        out << name << "," << bo::lexical_cast<std::string>(distance)
+        out << bb_name << "," << bo::lexical_cast<std::string>(distance)
             << "," << closest_idx << "," << closest_dist << "\n";
     }
 }
