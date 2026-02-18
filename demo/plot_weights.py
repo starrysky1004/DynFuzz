@@ -60,6 +60,7 @@ def read_fuzzer_stats(out_dir):
             data[key.strip()] = val.strip()
     try:
         return {
+            "start_time": int(data.get("start_time", "0")),
             "last_update": int(data.get("last_update", "0")),
             "paths_found": int(data.get("paths_found", "0")),
             "unique_crashes": int(data.get("unique_crashes", "0")),
@@ -71,19 +72,22 @@ def read_fuzzer_stats(out_dir):
 def update_fuzzer_state(out_dir, plot_dir, last_update):
     stats = read_fuzzer_stats(out_dir)
     if not stats:
-        return last_update
+        return last_update, None
     if stats["last_update"] == 0:
-        return last_update
+        return last_update, None
     if last_update is not None and stats["last_update"] == last_update:
-        return last_update
+        return last_update, None
 
     state_path = os.path.join(plot_dir, "fuzzer_state.csv")
     new_file = not os.path.exists(state_path)
+    elapsed = stats["last_update"]
+    if stats["start_time"] > 0:
+        elapsed = stats["last_update"] - stats["start_time"]
     with open(state_path, "a", encoding="utf-8") as f:
         if new_file:
-            f.write("unix_time,paths_found,unique_crashes\n")
-        f.write(f"{stats['last_update']},{stats['paths_found']},{stats['unique_crashes']}\n")
-    return stats["last_update"]
+            f.write("time_s,paths_found,unique_crashes\n")
+        f.write(f"{elapsed},{stats['paths_found']},{stats['unique_crashes']}\n")
+    return stats["last_update"], elapsed
 
 def get_latest_statuses(weight_stats, max_bytes=262144):
     try:
@@ -162,7 +166,7 @@ def update_status_series(weight_stats, plot_dir, timestamp, last_exec_seen):
         new_file = not os.path.exists(status_path)
         with open(status_path, "a", encoding="utf-8") as f:
             if new_file:
-                f.write("unix_time,status_val,status_label\n")
+                f.write("time_s,status_val,status_label\n")
             f.write(f"{timestamp},{status_val},{status}\n")
     return exec_count
 
@@ -179,7 +183,7 @@ def write_fuzzer_plots(plot_dir):
             f"set output '{plot_dir}/fuzzer_paths_found.png'\n"
             "set datafile separator ','\n"
             "set title 'Paths found over time'\n"
-            "set xlabel 'unix_time'\n"
+            "set xlabel 'time_s'\n"
             "set ylabel 'paths_found'\n"
             "set key left top\n"
             f"plot '{state_path}' using 1:2 with lines title 'paths_found'\n"
@@ -192,7 +196,7 @@ def write_fuzzer_plots(plot_dir):
             f"set output '{plot_dir}/fuzzer_crashes.png'\n"
             "set datafile separator ','\n"
             "set title 'Crashes over time'\n"
-            "set xlabel 'unix_time'\n"
+            "set xlabel 'time_s'\n"
             "set ylabel 'unique_crashes'\n"
             "set key left top\n"
             f"plot '{state_path}' using 1:3 with lines title 'unique_crashes'\n"
@@ -239,7 +243,7 @@ def update_plots(plot_dir):
                     f"set output '{status_png}'\n"
                     "set datafile separator ','\n"
                     f"set title '{base} status'\n"
-                    "set xlabel 'unix_time'\n"
+                    "set xlabel 'time_s'\n"
                     "set ylabel 'status'\n"
                     f"set ytics ({ytics})\n"
                     "set key left top\n"
@@ -271,8 +275,8 @@ def main():
         if exec_count is not None:
             if last_exec is None or exec_count - last_exec >= args.every:
                 update_plots(plot_dir)
-                last_update = update_fuzzer_state(args.out, plot_dir, last_update)
-                timestamp = last_update if last_update is not None else int(time.time())
+                last_update, elapsed = update_fuzzer_state(args.out, plot_dir, last_update)
+                timestamp = elapsed if elapsed is not None else int(time.time())
                 last_status_exec = update_status_series(
                     weight_stats, plot_dir, timestamp, last_status_exec
                 )
