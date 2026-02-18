@@ -4986,8 +4986,8 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->success_factor * 
                           state->efficiency_factor * 
                           state->distance_factor;
-  // Log weight stats every 100 executions
-  if (weight_stats_log && dynamic_weight_enabled && (total_execs % 100 == 0) &&
+  // Log weight stats every execution (deduplicated per exec)
+  if (weight_stats_log && dynamic_weight_enabled &&
       weight_stats_last_exec != total_execs) {
     fprintf(weight_stats_log, "%llu,%u,%.2f\n",
             (unsigned long long)total_execs, state->static_weight,
