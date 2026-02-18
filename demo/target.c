@@ -18,7 +18,9 @@ static void easy_0(const char *buf, size_t len) {
   if (n > len - 5) n = (unsigned char)(len - 5);
 
   char s[8];
-  memcpy(s, buf + 5, n); /* TARGET_EZ0 */
+  for (unsigned int i = 0; i < n; i++) {
+    s[i] = buf[5 + (i % (len - 5))]; /* TARGET_EZ0 */
+  }
   if (n > 8) crash_now("EZ0");
 }
 
@@ -31,7 +33,9 @@ static void easy_1(const char *buf, size_t len) {
   if (n > len - 5) n = (unsigned char)(len - 5);
 
   char s[8];
-  memcpy(s, buf + 5, n); /* TARGET_EZ1 */
+  for (unsigned int i = 0; i < n; i++) {
+    s[i] = buf[5 + (i % (len - 5))]; /* TARGET_EZ1 */
+  }
   if (n > 8) crash_now("EZ1");
 }
 
@@ -44,7 +48,9 @@ static void easy_2(const char *buf, size_t len) {
   if (n > len - 5) n = (unsigned char)(len - 5);
 
   char s[8];
-  memcpy(s, buf + 5, n); /* TARGET_EZ2 */
+  for (unsigned int i = 0; i < n; i++) {
+    s[i] = buf[5 + (i % (len - 5))]; /* TARGET_EZ2 */
+  }
   if (n > 8) crash_now("EZ2");
 }
 
@@ -57,7 +63,9 @@ static void easy_3(const char *buf, size_t len) {
   if (n > len - 5) n = (unsigned char)(len - 5);
 
   char s[8];
-  memcpy(s, buf + 5, n); /* TARGET_EZ3 */
+  for (unsigned int i = 0; i < n; i++) {
+    s[i] = buf[5 + (i % (len - 5))]; /* TARGET_EZ3 */
+  }
   if (n > 8) crash_now("EZ3");
 }
 
@@ -70,7 +78,9 @@ static void easy_4(const char *buf, size_t len) {
   if (n > len - 5) n = (unsigned char)(len - 5);
 
   char s[8];
-  memcpy(s, buf + 5, n); /* TARGET_EZ4 */
+  for (unsigned int i = 0; i < n; i++) {
+    s[i] = buf[5 + (i % (len - 5))]; /* TARGET_EZ4 */
+  }
   if (n > 8) crash_now("EZ4");
 }
 
@@ -83,7 +93,9 @@ static void easy_5(const char *buf, size_t len) {
   if (n > len - 5) n = (unsigned char)(len - 5);
 
   char s[8];
-  memcpy(s, buf + 5, n); /* TARGET_EZ5 */
+  for (unsigned int i = 0; i < n; i++) {
+    s[i] = buf[5 + (i % (len - 5))]; /* TARGET_EZ5 */
+  }
   if (n > 8) crash_now("EZ5");
 }
 
