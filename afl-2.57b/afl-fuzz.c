@@ -53,6 +53,7 @@
 #include <dirent.h>
 #include <ctype.h>
 #include <fcntl.h>
+#include <stdarg.h>
 #include <termios.h>
 #include <dlfcn.h>
 #include <sched.h>
@@ -321,10 +322,30 @@ static u8 dynamic_weight_enabled = DYN_WEIGHT_ENABLED;
 static u64 weight_stats_last_exec = 0;
 static s32 cur_target_idx = -1;
 static double cur_target_avg_dist = -1.0;
+static FILE* dyn_weight_debug_log;
 
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
 static void mark_target_triggered(u32 target_idx);
+
+static void open_dyn_weight_log(void) {
+  if (dyn_weight_debug_log || !out_dir) return;
+  u8* logfn = alloc_printf("%s/dynamic_weight_debug.log", out_dir);
+  dyn_weight_debug_log = fopen(logfn, "a");
+  ck_free(logfn);
+}
+
+static void log_dyn_weight(const char* fmt, ...) {
+  open_dyn_weight_log();
+  if (!dyn_weight_debug_log) return;
+
+  va_list ap;
+  va_start(ap, fmt);
+  vfprintf(dyn_weight_debug_log, fmt, ap);
+  va_end(ap);
+  fputc('\n', dyn_weight_debug_log);
+  fflush(dyn_weight_debug_log);
+}
 
 #endif // AFLGO_IMPL
 
@@ -5123,8 +5144,10 @@ static void load_dynamic_targets(void) {
   const char* targets_path = getenv("AFLGO_BBTARGETS");
   if (!targets_path) targets_path = "BBtargets.txt";
 
+  log_dyn_weight("load_dynamic_targets: path='%s'", targets_path);
   FILE* targets = fopen(targets_path, "r");
   if (!targets) {
+    log_dyn_weight("load_dynamic_targets: open failed: %s", strerror(errno));
     WARNF("Cannot open BBtargets file '%s'; dynamic weight disabled.",
           targets_path);
     dynamic_weight_enabled = 0;
@@ -5159,6 +5182,8 @@ static void load_dynamic_targets(void) {
     }
 
     if (num_targets >= MAX_TARGETS) {
+      log_dyn_weight("load_dynamic_targets: too many targets, max=%u",
+                     MAX_TARGETS);
       WARNF("Too many targets in BBtargets.txt (max %u); truncating.",
             MAX_TARGETS);
       break;
@@ -5166,16 +5191,22 @@ static void load_dynamic_targets(void) {
 
     init_dynamic_weight_state(&target_states[num_targets], p, weight);
     update_dynamic_weight(&target_states[num_targets]);
+    log_dyn_weight("load_dynamic_targets: target[%u]='%s' weight=%u",
+                   num_targets, p, weight);
     num_targets++;
   }
 
   fclose(targets);
 
   if (!num_targets) {
+    log_dyn_weight("load_dynamic_targets: no valid targets");
     WARNF("No valid targets in '%s'; dynamic weight disabled.", targets_path);
     dynamic_weight_enabled = 0;
     return;
   }
+
+  log_dyn_weight("load_dynamic_targets: loaded=%u enabled=%u",
+                 num_targets, dynamic_weight_enabled);
 }
 
 #endif // AFLGO_IMPL
