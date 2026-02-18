@@ -3,59 +3,59 @@
 #include <string.h>
 #include <stdint.h>
 
-static void vuln_stack_copy(const char *buf, size_t len) {
-  if (len < 8) return;
-  if (memcmp(buf, "MAGIC:", 6) != 0) return;
+static int check_sum(const char *buf, size_t len, unsigned int target) {
+  unsigned int sum = 0;
+  size_t limit = len < 8 ? len : 8;
+  for (size_t i = 0; i < limit; i++) {
+    sum += (unsigned char)buf[i];
+  }
+  return sum == target;
+}
 
-  /* Target A: stack overflow (strcpy into small buffer). */
+static void vuln_stack_a(const char *buf, size_t len) {
+  if (len < 12) return;
+  if (memcmp(buf, "STACKA:", 7) != 0) return;
+  if (!check_sum(buf, len, 500)) return;
+
   char small[8];
-  strcpy(small, buf + 6); /* TARGET_A */
-
+  memcpy(small, buf + 7, len - 7); /* TARGET_A */
   if (small[0] == 'Z') {
     puts("A reached");
   }
 }
 
-static void vuln_off_by_one(const char *buf, size_t len) {
-  if (len < 12) return;
-  if (buf[0] != 'A' || buf[1] != 'F' || buf[2] != 'L') return;
-  if ((unsigned char)buf[3] + (unsigned char)buf[4] != 0x90) return;
+static void vuln_stack_b(const char *buf, size_t len) {
+  if (len < 10) return;
+  if (buf[0] != 'B' || buf[1] != 'B') return;
+  if (buf[2] != ':' || buf[3] != '1') return;
+  if ((unsigned char)buf[4] + (unsigned char)buf[5] != 0x90) return;
 
-  /* Target B: off-by-one write (loop writes 9 bytes into 8). */
-  char out[8];
-  for (size_t i = 0; i <= 8; i++) {
-    out[i] = buf[i + 5]; /* TARGET_B */
-  }
-
-  if (out[7] == '!') {
+  char tiny[6];
+  strcpy(tiny, buf + 4); /* TARGET_B */
+  if (tiny[0] == 'Y') {
     puts("B reached");
   }
 }
 
-static void vuln_heap_overflow(const char *buf, size_t len) {
-  if (len < 20) return;
-  if (memcmp(buf, "HEAP:", 5) != 0) return;
-  if (buf[5] != 'O' || buf[6] != 'K') return;
-  if ((unsigned char)buf[7] < 16) return;
+static void vuln_stack_c(const char *buf, size_t len) {
+  if (len < 16) return;
+  if (memcmp(buf, "STACKC:", 7) != 0) return;
+  if (buf[7] < '0' || buf[7] > '9') return;
 
-  /* Target C: heap overflow (memcpy larger than allocation). */
-  char *p = (char *)malloc(8);
-  if (!p) return;
-  memcpy(p, buf + 8, (unsigned char)buf[7]); /* TARGET_C */
-  if (p[0] == 'Q') {
+  unsigned int count = (unsigned int)(buf[7] - '0') + 8;
+  char out[8];
+  for (unsigned int i = 0; i < count; i++) {
+    out[i] = buf[8 + (i % (len - 8))]; /* TARGET_C */
+  }
+  if (out[0] == 'Q') {
     puts("C reached");
   }
-  free(p);
 }
 
-static void checksum_gate(const char *buf, size_t len) {
-  if (len < 6) return;
-  unsigned int sum = 0;
-  for (size_t i = 0; i < 6; i++) {
-    sum += (unsigned char)buf[i];
-  }
-  if (sum == 420) {
-    puts("gate open");
+static void benign_path(const char *buf, size_t len) {
+  if (len < 4) return;
+  if (buf[0] == 'X' && buf[1] == 'Y' && buf[2] == 'Z') {
+    puts("XYZ path");
   }
 }
 
@@ -71,14 +71,10 @@ int main(int argc, char **argv) {
 
   if (len == 0) return 0;
 
-  checksum_gate(buf, len);
-  vuln_stack_copy(buf, len);
-  vuln_off_by_one(buf, len);
-  vuln_heap_overflow(buf, len);
-
-  if (len >= 3 && buf[0] == 'X' && buf[1] == 'Y' && buf[2] == 'Z') {
-    puts("XYZ path");
-  }
+  vuln_stack_a(buf, len);
+  vuln_stack_b(buf, len);
+  vuln_stack_c(buf, len);
+  benign_path(buf, len);
 
   return 0;
 }
