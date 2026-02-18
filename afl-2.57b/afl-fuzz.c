@@ -5130,7 +5130,7 @@ static void init_dynamic_weight_state(struct dynamic_weight_state* state,
 
 static double calculate_success_factor(struct dynamic_weight_state* state) {
   if (state->has_triggered) {
-    return SUCCESS_MIN;  // Fixed at 0.1 for triggered targets
+    return TRIGGERED_SUCCESS_FACTOR;
   }
   
   // Bayesian estimation: (α + 1) / (α + β + 2)
@@ -5196,6 +5196,12 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
   state->success_factor = calculate_success_factor(state);
   state->efficiency_factor = calculate_efficiency_factor(state);
   state->distance_factor = calculate_distance_factor(state);
+
+  if (state->has_triggered) {
+    state->success_factor = TRIGGERED_SUCCESS_FACTOR;
+    state->efficiency_factor = TRIGGERED_EFFICIENCY_FACTOR;
+    state->distance_factor = TRIGGERED_DISTANCE_FACTOR;
+  }
   
   // Compute dynamic weight: W_dynamic = W_static × S × E × D
   state->dynamic_weight = (double)state->static_weight * 
