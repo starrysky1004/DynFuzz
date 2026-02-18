@@ -330,7 +330,7 @@ static FILE* weight_plot_logs[MAX_TARGETS];
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
 static void mark_target_triggered(u32 target_idx);
-static s32 get_last_target_idx(void);
+static s32 select_trigger_target_on_crash(void);
 
 static void open_dyn_weight_log(void) {
   if (dyn_weight_debug_log || !out_dir) return;
@@ -351,18 +351,33 @@ static void log_dyn_weight(const char* fmt, ...) {
   fflush(dyn_weight_debug_log);
 }
 
-static s32 get_last_target_idx(void) {
+static s32 select_trigger_target_on_crash(void) {
+  if (!dynamic_weight_enabled || !num_targets) return -1;
+
+  u8* hits = trace_bits + AFLGO_TARGET_HIT_OFFSET;
 #ifdef __x86_64__
-  u64* last = (u64*)(trace_bits + AFLGO_LAST_TARGET_OFFSET);
-  if (*last == 0xffffffffffffffffULL) return -1;
-  if (*last >= num_targets) return -1;
-  return (s32)*last;
+  u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
 #else
-  u32* last = (u32*)(trace_bits + AFLGO_LAST_TARGET_OFFSET);
-  if (*last == 0xffffffffU) return -1;
-  if (*last >= num_targets) return -1;
-  return (s32)*last;
+  u32* target_stats = (u32*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
 #endif
+
+  s32 best_idx = -1;
+  double best_avg = 0.0;
+
+  for (u32 i = 0; i < num_targets; i++) {
+    if (!hits[i]) continue;
+    u64 sum = target_stats[i * 2];
+    u64 cnt = target_stats[i * 2 + 1];
+    if (!cnt) continue;
+
+    double avg = (double)sum / (double)cnt;
+    if (best_idx < 0 || avg < best_avg) {
+      best_idx = (s32)i;
+      best_avg = avg;
+    }
+  }
+
+  return best_idx;
 }
 
 static const char* get_target_status(const struct dynamic_weight_state* state) {
@@ -2583,11 +2598,6 @@ static u8 run_target(char** argv, u32 timeout) {
 
 #if AFLGO_IMPL
   memset(trace_bits, 0, AFLGO_SHM_SIZE);
-#ifdef __x86_64__
-  *(u64*)(trace_bits + AFLGO_LAST_TARGET_OFFSET) = 0xffffffffffffffffULL;
-#else
-  *(u32*)(trace_bits + AFLGO_LAST_TARGET_OFFSET) = 0xffffffffU;
-#endif
 #else
   memset(trace_bits, 0, MAP_SIZE);
 #endif // AFLGO_IMPL
@@ -3626,9 +3636,9 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
 
 #if AFLGO_IMPL
       if (dynamic_weight_enabled && num_targets > 0) {
-        s32 last_idx = get_last_target_idx();
-        if (last_idx >= 0) {
-          mark_target_triggered((u32)last_idx);
+        s32 hit_idx = select_trigger_target_on_crash();
+        if (hit_idx >= 0) {
+          mark_target_triggered((u32)hit_idx);
         }
       }
 #endif // AFLGO_IMPL
