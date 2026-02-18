@@ -323,6 +323,7 @@ static u64 weight_stats_last_exec = 0;
 static s32 cur_target_idx = -1;
 static double cur_target_avg_dist = -1.0;
 static FILE* dyn_weight_debug_log;
+static u8 weight_stats_log_warned;
 
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
@@ -5015,6 +5016,12 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
             state->dynamic_weight);
     fflush(weight_stats_log);
     weight_stats_last_exec = total_execs;
+  } else if (!weight_stats_log && dynamic_weight_enabled &&
+             num_targets > 0 && total_execs > 0 &&
+             !weight_stats_log_warned) {
+    log_dyn_weight("weight_stats: not initialized at exec=%llu",
+                   (unsigned long long)total_execs);
+    weight_stats_log_warned = 1;
   }
 }
 
@@ -7855,7 +7862,12 @@ EXP_ST void setup_stdio_file(void) {
   if (dynamic_weight_enabled && num_targets > 0) {
     u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
     weight_stats_log = fopen(logfn, "w");
-    if (weight_stats_log) fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
+    if (weight_stats_log) {
+      fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
+      log_dyn_weight("weight_stats: created '%s'", logfn);
+    } else {
+      log_dyn_weight("weight_stats: create failed '%s': %s", logfn, strerror(errno));
+    }
     ck_free(logfn);
   }
 #endif // AFLGO_IMPL
