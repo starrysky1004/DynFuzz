@@ -324,6 +324,8 @@ static s32 cur_target_idx = -1;
 static double cur_target_avg_dist = -1.0;
 static FILE* dyn_weight_debug_log;
 static u8 weight_stats_log_warned;
+static u8* weight_plot_dir;
+static FILE* weight_plot_logs[MAX_TARGETS];
 
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
@@ -348,19 +350,165 @@ static void log_dyn_weight(const char* fmt, ...) {
   fflush(dyn_weight_debug_log);
 }
 
+static const char* get_target_status(const struct dynamic_weight_state* state) {
+  if (state->has_triggered) return "triggered_crash";
+
+  double current_dist = state->last_avg_distance;
+  if (current_dist >= 0 && current_dist <= TARGET_TRIGGER_MAX_DIST) {
+    return "reached_no_crash";
+  }
+
+  if (current_dist >= 0 && current_dist <= 5.0) {
+    return "near_target";
+  }
+
+  if (state->initial_distance > 0 && state->prev_distance > 0) {
+    double trend = (current_dist - state->prev_distance) / state->initial_distance;
+    if (trend < 0) return "near_target";
+  }
+
+  if (state->distance_history_count >= DISTANCE_HISTORY_SIZE &&
+      state->prev_distance > 0 &&
+      state->recent_discoveries == 0 &&
+      current_dist >= state->prev_distance) {
+    return "long_no_progress";
+  }
+
+  if (state->recent_discoveries == 0) return "no_progress";
+
+  return "no_progress";
+}
+
 static void init_weight_stats_log(void) {
   if (weight_stats_log || !dynamic_weight_enabled || num_targets == 0) return;
 
   u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
   weight_stats_log = fopen(logfn, "w");
   if (weight_stats_log) {
-    fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
+    fprintf(weight_stats_log,
+            "exec_count,target_idx,static_weight,dynamic_weight,"
+            "success_factor,efficiency_factor,distance_factor,status\n");
     log_dyn_weight("weight_stats: created '%s'", logfn);
   } else {
     log_dyn_weight("weight_stats: create failed '%s': %s",
                    logfn, strerror(errno));
   }
   ck_free(logfn);
+
+  weight_plot_dir = alloc_printf("%s/weight_plot", out_dir);
+  if (mkdir(weight_plot_dir, 0700) && errno != EEXIST) {
+    log_dyn_weight("weight_plot: mkdir failed '%s': %s",
+                   weight_plot_dir, strerror(errno));
+    return;
+  }
+
+  for (u32 i = 0; i < num_targets; i++) {
+    u8* plotfn = alloc_printf("%s/target_%u.csv", weight_plot_dir, i);
+    weight_plot_logs[i] = fopen(plotfn, "w");
+    if (weight_plot_logs[i]) {
+      fprintf(weight_plot_logs[i], "exec_count,S,E,D,W\n");
+    } else {
+      log_dyn_weight("weight_plot: create failed '%s': %s",
+                     plotfn, strerror(errno));
+    }
+    ck_free(plotfn);
+
+    u8* gps = alloc_printf("%s/target_%u.gp", weight_plot_dir, i);
+    FILE* gp = fopen(gps, "w");
+    if (gp) {
+      fprintf(gp,
+              "set terminal pngcairo size 1200,600\n"
+              "set output '%s/target_%u.png'\n"
+              "set datafile separator ','\n"
+              "set title 'Target %u'\n"
+              "set xlabel 'exec_count'\n"
+              "set ylabel 'value'\n"
+              "set key left top\n"
+              "plot '%s/target_%u.csv' using 1:2 with lines title 'S',"
+              " '%s/target_%u.csv' using 1:3 with lines title 'E',"
+              " '%s/target_%u.csv' using 1:4 with lines title 'D',"
+              " '%s/target_%u.csv' using 1:5 with lines title 'W'\n",
+              weight_plot_dir, i, i,
+              weight_plot_dir, i,
+              weight_plot_dir, i,
+              weight_plot_dir, i,
+              weight_plot_dir, i);
+      fclose(gp);
+    } else {
+      log_dyn_weight("weight_plot: create failed '%s': %s",
+                     gps, strerror(errno));
+    }
+    ck_free(gps);
+  }
+}
+
+static int have_gnuplot(void) {
+  static int cached = -1;
+  if (cached != -1) return cached;
+  cached = (system("gnuplot --version > /dev/null 2>&1") == 0);
+  return cached;
+}
+
+static void generate_weight_plots(void) {
+  if (!weight_plot_dir || !num_targets) return;
+  if (!have_gnuplot()) {
+    log_dyn_weight("weight_plot: gnuplot not found");
+    return;
+  }
+
+  for (u32 i = 0; i < num_targets; i++) {
+    u8* gps = alloc_printf("%s/target_%u.gp", weight_plot_dir, i);
+    u8* cmd = alloc_printf("gnuplot \"%s\"", gps);
+    if (system(cmd) != 0) {
+      log_dyn_weight("weight_plot: gnuplot failed '%s'", gps);
+    }
+    ck_free(cmd);
+    ck_free(gps);
+  }
+}
+
+static void close_weight_logs(void) {
+  if (weight_stats_log) {
+    fclose(weight_stats_log);
+    weight_stats_log = NULL;
+  }
+  for (u32 i = 0; i < num_targets; i++) {
+    if (weight_plot_logs[i]) {
+      fclose(weight_plot_logs[i]);
+      weight_plot_logs[i] = NULL;
+    }
+  }
+}
+
+static void log_weight_stats_all(void) {
+  if (!dynamic_weight_enabled || num_targets == 0) return;
+  init_weight_stats_log();
+  if (!weight_stats_log) return;
+  if (weight_stats_last_exec == total_execs) return;
+
+  for (u32 i = 0; i < num_targets; i++) {
+    struct dynamic_weight_state* state = &target_states[i];
+    const char* status = get_target_status(state);
+    fprintf(weight_stats_log,
+            "%llu,%u,%u,%.4f,%.4f,%.4f,%.4f,%s\n",
+            (unsigned long long)total_execs, i, state->static_weight,
+            state->dynamic_weight, state->success_factor,
+            state->efficiency_factor, state->distance_factor, status);
+
+    if (weight_plot_logs[i]) {
+      fprintf(weight_plot_logs[i], "%llu,%.4f,%.4f,%.4f,%.4f\n",
+              (unsigned long long)total_execs, state->success_factor,
+              state->efficiency_factor, state->distance_factor,
+              state->dynamic_weight);
+    }
+  }
+
+  fflush(weight_stats_log);
+  for (u32 i = 0; i < num_targets; i++) {
+    if (weight_plot_logs[i]) fflush(weight_plot_logs[i]);
+  }
+
+  weight_stats_last_exec = total_execs;
 }
 
 #endif // AFLGO_IMPL
@@ -5023,15 +5171,8 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->success_factor * 
                           state->efficiency_factor * 
                           state->distance_factor;
-  // Log weight stats every execution (deduplicated per exec)
-  if (weight_stats_log && dynamic_weight_enabled &&
-      weight_stats_last_exec != total_execs) {
-    fprintf(weight_stats_log, "%llu,%u,%.2f\n",
-            (unsigned long long)total_execs, state->static_weight,
-            state->dynamic_weight);
-    fflush(weight_stats_log);
-    weight_stats_last_exec = total_execs;
-  } else if (!weight_stats_log && dynamic_weight_enabled &&
+
+  if (!weight_stats_log && dynamic_weight_enabled &&
              num_targets > 0 && total_execs > 0 &&
              !weight_stats_log_warned) {
     log_dyn_weight("weight_stats: not initialized at exec=%llu",
@@ -5071,6 +5212,7 @@ static void update_target_distance(u32 target_idx, double distance) {
   if (target_idx >= num_targets) return;
 
   struct dynamic_weight_state* state = &target_states[target_idx];
+  state->last_avg_distance = distance;
 
   // Store initial distance
   if (state->initial_distance <= 0) {
@@ -5159,6 +5301,7 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
 
   cur_target_idx = best_idx;
   cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
+  log_weight_stats_all();
   return best_idx;
 }
 
@@ -8829,6 +8972,11 @@ stop_fuzzing:
            "    (For info on resuming, see %s/README.)\n", doc_path);
 
   }
+
+#if AFLGO_IMPL
+  close_weight_logs();
+  generate_weight_plots();
+#endif // AFLGO_IMPL
 
   fclose(plot_file);
   destroy_queue();

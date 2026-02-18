@@ -84,6 +84,7 @@ struct dynamic_weight_state {
   u32 distance_history_count;
   double initial_distance;  // d_0
   double prev_distance;     // d_{t-100}
+  double last_avg_distance; // Latest average distance
   
   // Computed factors
   double success_factor;    // S(t)
