@@ -5283,6 +5283,8 @@ static s32 select_target_for_exec(void) {
 
   s32 best_idx = -1;
   double best_avg = 0.0;
+  s32 best_triggered_idx = -1;
+  double best_triggered_avg = 0.0;
 
 #ifdef __x86_64__
   u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
@@ -5297,10 +5299,23 @@ static s32 select_target_for_exec(void) {
     if (!cnt) continue;
 
     double avg = (double)sum / (double)cnt;
+    if (target_states[i].has_triggered) {
+      if (best_triggered_idx < 0 || avg < best_triggered_avg) {
+        best_triggered_idx = (s32)i;
+        best_triggered_avg = avg;
+      }
+      continue;
+    }
+
     if (best_idx < 0 || avg < best_avg) {
       best_idx = (s32)i;
       best_avg = avg;
     }
+  }
+
+  if (best_idx < 0 && best_triggered_idx >= 0) {
+    best_idx = best_triggered_idx;
+    best_avg = best_triggered_avg;
   }
 
   cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
@@ -5312,6 +5327,8 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
 
   s32 best_idx = -1;
   double best_avg = 0.0;
+  s32 best_triggered_idx = -1;
+  double best_triggered_avg = 0.0;
 
 #ifdef __x86_64__
   u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
@@ -5328,10 +5345,23 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
     double avg = (double)sum / (double)cnt;
     update_target_distance(i, avg);
 
+    if (target_states[i].has_triggered) {
+      if (best_triggered_idx < 0 || avg < best_triggered_avg) {
+        best_triggered_idx = (s32)i;
+        best_triggered_avg = avg;
+      }
+      continue;
+    }
+
     if (best_idx < 0 || avg < best_avg) {
       best_idx = (s32)i;
       best_avg = avg;
     }
+  }
+
+  if (best_idx < 0 && best_triggered_idx >= 0) {
+    best_idx = best_triggered_idx;
+    best_avg = best_triggered_avg;
   }
 
   if (best_idx >= 0) update_target_success((u32)best_idx, has_new_coverage);
@@ -5530,15 +5560,20 @@ static u32 calculate_score(struct queue_entry* q) {
   if (dynamic_weight_enabled && num_targets > 0) {
     s32 target_idx = q->target_idx;
     if (target_idx >= 0 && (u32)target_idx < num_targets) {
-      double target_weight = target_states[target_idx].dynamic_weight;
-      if (target_weight > 0) {
-        // Normalize weight impact: [10, 100] -> [0.5, 2.0]
-        double weight_factor = 1.0 + (target_weight - 50.0) / 50.0;
-        if (weight_factor < 0.5) weight_factor = 0.5;
-        if (weight_factor > 2.0) weight_factor = 2.0;
-
-        power_factor *= weight_factor;
+      double weight_factor = 1.0;
+      if (target_states[target_idx].has_triggered) {
+        weight_factor = 0.05;
+      } else {
+        double target_weight = target_states[target_idx].dynamic_weight;
+        if (target_weight > 0) {
+          // Normalize weight impact: [10, 100] -> [0.5, 2.0]
+          weight_factor = 1.0 + (target_weight - 50.0) / 50.0;
+          if (weight_factor < 0.5) weight_factor = 0.5;
+          if (weight_factor > 2.0) weight_factor = 2.0;
+        }
       }
+
+      power_factor *= weight_factor;
     }
   }
 
