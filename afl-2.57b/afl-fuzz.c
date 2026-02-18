@@ -330,6 +330,7 @@ static FILE* weight_plot_logs[MAX_TARGETS];
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
 static void mark_target_triggered(u32 target_idx);
+static s32 get_last_target_idx(void);
 
 static void open_dyn_weight_log(void) {
   if (dyn_weight_debug_log || !out_dir) return;
@@ -348,6 +349,20 @@ static void log_dyn_weight(const char* fmt, ...) {
   va_end(ap);
   fputc('\n', dyn_weight_debug_log);
   fflush(dyn_weight_debug_log);
+}
+
+static s32 get_last_target_idx(void) {
+#ifdef __x86_64__
+  u64* last = (u64*)(trace_bits + AFLGO_LAST_TARGET_OFFSET);
+  if (*last == 0xffffffffffffffffULL) return -1;
+  if (*last >= num_targets) return -1;
+  return (s32)*last;
+#else
+  u32* last = (u32*)(trace_bits + AFLGO_LAST_TARGET_OFFSET);
+  if (*last == 0xffffffffU) return -1;
+  if (*last >= num_targets) return -1;
+  return (s32)*last;
+#endif
 }
 
 static const char* get_target_status(const struct dynamic_weight_state* state) {
@@ -2568,6 +2583,11 @@ static u8 run_target(char** argv, u32 timeout) {
 
 #if AFLGO_IMPL
   memset(trace_bits, 0, AFLGO_SHM_SIZE);
+#ifdef __x86_64__
+  *(u64*)(trace_bits + AFLGO_LAST_TARGET_OFFSET) = 0xffffffffffffffffULL;
+#else
+  *(u32*)(trace_bits + AFLGO_LAST_TARGET_OFFSET) = 0xffffffffU;
+#endif
 #else
   memset(trace_bits, 0, MAP_SIZE);
 #endif // AFLGO_IMPL
@@ -3605,10 +3625,11 @@ static u8 save_if_interesting(char** argv, void* mem, u32 len, u8 fault) {
     case FAULT_CRASH:
 
 #if AFLGO_IMPL
-      if (dynamic_weight_enabled && num_targets > 0 && cur_target_idx >= 0 &&
-          cur_target_avg_dist >= 0 &&
-          cur_target_avg_dist <= TARGET_TRIGGER_MAX_DIST) {
-        mark_target_triggered((u32)cur_target_idx);
+      if (dynamic_weight_enabled && num_targets > 0) {
+        s32 last_idx = get_last_target_idx();
+        if (last_idx >= 0) {
+          mark_target_triggered((u32)last_idx);
+        }
       }
 #endif // AFLGO_IMPL
 

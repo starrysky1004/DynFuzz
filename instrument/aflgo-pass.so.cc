@@ -624,6 +624,21 @@ bool AFLCoverage::runOnModule(Module &M) {
 
         }
 
+        /* Track whether the last executed BB is a target BB. */
+        ConstantInt *LastTargetLoc =
+            ConstantInt::get(LargestType, AFLGO_LAST_TARGET_OFFSET);
+        Value *LastTargetPtr = IRB.CreateBitCast(
+            IRB.CreateGEP(MapPtr, LastTargetLoc), LargestType->getPointerTo());
+
+        ConstantInt *LastTargetVal =
+            ConstantInt::get(LargestType, (unsigned long long)-1);
+        if (target_idx >= 0 && target_idx < MAX_TARGETS && target_dist == 0) {
+          LastTargetVal = ConstantInt::get(LargestType, (unsigned)target_idx);
+        }
+
+        IRB.CreateStore(LastTargetVal, LastTargetPtr)
+            ->setMetadata(M.getMDKindID("nosanitize"), MDNode::get(C, None));
+
         inst_blocks++;
 
       }
