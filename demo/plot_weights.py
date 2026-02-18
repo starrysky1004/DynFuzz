@@ -5,6 +5,14 @@ import shutil
 import subprocess
 import time
 
+STATUS_ORDER = [
+    "triggered_crash",
+    "reached_no_crash",
+    "near_target",
+    "no_progress",
+    "long_no_progress",
+]
+STATUS_VALUE = {name: idx for idx, name in enumerate(STATUS_ORDER)}
 
 def tail_last_line(path):
     try:
@@ -77,6 +85,87 @@ def update_fuzzer_state(out_dir, plot_dir, last_update):
         f.write(f"{stats['last_update']},{stats['paths_found']},{stats['unique_crashes']}\n")
     return stats["last_update"]
 
+def get_latest_statuses(weight_stats, max_bytes=262144):
+    try:
+        with open(weight_stats, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            end = f.tell()
+            if end == 0:
+                return None, {}
+            pos = max(0, end - max_bytes)
+            f.seek(pos)
+            data = f.read()
+    except FileNotFoundError:
+        return None, {}
+
+    lines = data.splitlines()
+    if not lines:
+        return None, {}
+
+    last_exec = None
+    for line in reversed(lines):
+        if not line.strip():
+            continue
+        text = line.decode("utf-8", errors="ignore")
+        if text.startswith("exec_count"):
+            continue
+        parts = text.split(",")
+        if len(parts) < 8:
+            continue
+        try:
+            last_exec = int(parts[0])
+            break
+        except ValueError:
+            continue
+
+    if last_exec is None:
+        return None, {}
+
+    statuses = {}
+    started = False
+    for line in reversed(lines):
+        if not line.strip():
+            continue
+        text = line.decode("utf-8", errors="ignore")
+        if text.startswith("exec_count"):
+            continue
+        parts = text.split(",")
+        if len(parts) < 8:
+            continue
+        try:
+            exec_count = int(parts[0])
+            idx = int(parts[1])
+        except ValueError:
+            continue
+        if exec_count != last_exec:
+            if started:
+                break
+            continue
+        started = True
+        status = parts[7].strip()
+        if idx not in statuses:
+            statuses[idx] = status
+
+    return last_exec, statuses
+
+
+def update_status_series(weight_stats, plot_dir, timestamp, last_exec_seen):
+    exec_count, statuses = get_latest_statuses(weight_stats)
+    if exec_count is None or not statuses:
+        return last_exec_seen
+    if last_exec_seen is not None and exec_count <= last_exec_seen:
+        return last_exec_seen
+
+    for idx, status in statuses.items():
+        status_val = STATUS_VALUE.get(status, STATUS_VALUE["no_progress"])
+        status_path = os.path.join(plot_dir, f"target_{idx}_status.csv")
+        new_file = not os.path.exists(status_path)
+        with open(status_path, "a", encoding="utf-8") as f:
+            if new_file:
+                f.write("unix_time,status_val,status_label\n")
+            f.write(f"{timestamp},{status_val},{status}\n")
+    return exec_count
+
 
 def write_fuzzer_plots(plot_dir):
     state_path = os.path.join(plot_dir, "fuzzer_state.csv")
@@ -138,6 +227,25 @@ def update_plots(plot_dir):
                     f"plot '{csv_path}' using 1:{idx} with lines title '{label}'\n"
                 )
             subprocess.run(["gnuplot", gp_path], check=False)
+
+        status_csv = os.path.join(plot_dir, f"{base}_status.csv")
+        if os.path.isfile(status_csv):
+            status_gp = os.path.join(plot_dir, f"{base}_status.gp")
+            status_png = os.path.join(plot_dir, f"{base}_status.png")
+            ytics = ", ".join([f"'{name}' {val}" for name, val in STATUS_VALUE.items()])
+            with open(status_gp, "w", encoding="utf-8") as gp:
+                gp.write(
+                    "set terminal pngcairo size 1200,600\n"
+                    f"set output '{status_png}'\n"
+                    "set datafile separator ','\n"
+                    f"set title '{base} status'\n"
+                    "set xlabel 'unix_time'\n"
+                    "set ylabel 'status'\n"
+                    f"set ytics ({ytics})\n"
+                    "set key left top\n"
+                    f"plot '{status_csv}' using 1:2 with steps title 'status'\n"
+                )
+            subprocess.run(["gnuplot", status_gp], check=False)
     return True
 
 
@@ -157,12 +265,17 @@ def main():
 
     last_exec = None
     last_update = None
+    last_status_exec = None
     while True:
         exec_count = get_exec_count(weight_stats)
         if exec_count is not None:
             if last_exec is None or exec_count - last_exec >= args.every:
                 update_plots(plot_dir)
                 last_update = update_fuzzer_state(args.out, plot_dir, last_update)
+                timestamp = last_update if last_update is not None else int(time.time())
+                last_status_exec = update_status_series(
+                    weight_stats, plot_dir, timestamp, last_status_exec
+                )
                 write_fuzzer_plots(plot_dir)
                 last_exec = exec_count
         time.sleep(args.interval)
