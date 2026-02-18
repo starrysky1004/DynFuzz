@@ -348,6 +348,21 @@ static void log_dyn_weight(const char* fmt, ...) {
   fflush(dyn_weight_debug_log);
 }
 
+static void init_weight_stats_log(void) {
+  if (weight_stats_log || !dynamic_weight_enabled || num_targets == 0) return;
+
+  u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
+  weight_stats_log = fopen(logfn, "w");
+  if (weight_stats_log) {
+    fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
+    log_dyn_weight("weight_stats: created '%s'", logfn);
+  } else {
+    log_dyn_weight("weight_stats: create failed '%s': %s",
+                   logfn, strerror(errno));
+  }
+  ck_free(logfn);
+}
+
 #endif // AFLGO_IMPL
 
 static u8* (*post_handler)(u8* buf, u32* len);
@@ -7857,20 +7872,6 @@ EXP_ST void setup_stdio_file(void) {
 
   ck_free(fn);
 
-#if AFLGO_IMPL
-  // Initialize weight stats log file
-  if (dynamic_weight_enabled && num_targets > 0) {
-    u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
-    weight_stats_log = fopen(logfn, "w");
-    if (weight_stats_log) {
-      fprintf(weight_stats_log, "exec_count,static_weight,dynamic_weight\n");
-      log_dyn_weight("weight_stats: created '%s'", logfn);
-    } else {
-      log_dyn_weight("weight_stats: create failed '%s': %s", logfn, strerror(errno));
-    }
-    ck_free(logfn);
-  }
-#endif // AFLGO_IMPL
 }
 
 
@@ -8692,6 +8693,7 @@ int main(int argc, char** argv) {
   setup_dirs_fds();
 #if AFLGO_IMPL
   if (dynamic_weight_enabled) load_dynamic_targets();
+  init_weight_stats_log();
 #endif // AFLGO_IMPL
   read_testcases();
   load_auto();
