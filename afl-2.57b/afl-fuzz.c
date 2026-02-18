@@ -5209,6 +5209,10 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->efficiency_factor * 
                           state->distance_factor;
 
+  if (!state->has_triggered && state->dynamic_weight < state->static_weight) {
+    state->dynamic_weight = state->static_weight;
+  }
+
   if (!weight_stats_log && dynamic_weight_enabled &&
              num_targets > 0 && total_execs > 0 &&
              !weight_stats_log_warned) {
@@ -5570,6 +5574,7 @@ static u32 calculate_score(struct queue_entry* q) {
           weight_factor = 1.0 + (target_weight - 50.0) / 50.0;
           if (weight_factor < 0.5) weight_factor = 0.5;
           if (weight_factor > 2.0) weight_factor = 2.0;
+          if (weight_factor < 1.0) weight_factor = 1.0;
         }
       }
 
