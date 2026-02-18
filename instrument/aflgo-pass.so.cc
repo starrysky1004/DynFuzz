@@ -251,8 +251,32 @@ bool AFLCoverage::runOnModule(Module &M) {
         if (parts.size() >= 3) target_idx = atoi(parts[2].c_str());
         if (parts.size() >= 4) target_dist = atoi(parts[3].c_str());
 
-        bb_to_dis.emplace(bb_name, bb_dist_info{bb_dis, target_idx, target_dist});
-        basic_blocks.push_back(bb_name);
+        auto it = bb_to_dis.find(bb_name);
+        if (it == bb_to_dis.end()) {
+          bb_to_dis.emplace(bb_name, bb_dist_info{bb_dis, target_idx, target_dist});
+          basic_blocks.push_back(bb_name);
+        } else {
+          bb_dist_info &cur = it->second;
+          bool replace = false;
+
+          if (target_dist >= 0) {
+            if (cur.target_dist < 0) {
+              replace = true;
+            } else if (target_dist < cur.target_dist) {
+              replace = true;
+            } else if (target_dist == cur.target_dist && bb_dis < cur.distance) {
+              replace = true;
+            }
+          } else if (cur.target_dist < 0 && bb_dis < cur.distance) {
+            replace = true;
+          }
+
+          if (replace) {
+            cur.distance = bb_dis;
+            cur.target_idx = target_idx;
+            cur.target_dist = target_dist;
+          }
+        }
 
       }
       cf.close();
