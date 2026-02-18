@@ -1,2 +1,2 @@
-target.c:9 80
-target.c:17 120
+target.c:8 80
+target.c:16 120
