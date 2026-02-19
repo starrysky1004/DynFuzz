@@ -315,6 +315,8 @@ static void decoy_13(const unsigned char *buf, size_t len) {
   }
 }
 
+static void path_spray(const unsigned char *buf, size_t len);
+
 __attribute__((noinline)) static void hit_r0(void) {
   volatile int x = 1; /* TARGET_R0 */
   if (x) crash_now("R0");
@@ -541,7 +543,6 @@ int main(int argc, char **argv) {
     (void)sink;
   }
 
-  static void path_spray(const unsigned char *buf, size_t len);
   path_spray(buf, len);
 
   noise_paths(buf, len);
