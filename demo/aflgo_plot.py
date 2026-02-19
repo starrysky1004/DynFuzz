@@ -22,12 +22,21 @@ def read_fuzzer_stats(stats_path):
             "last_update": int(data.get("last_update", "0")),
             "paths_found": int(data.get("paths_found", "0")),
             "unique_crashes": int(data.get("unique_crashes", "0")),
+            "cycles_done": data.get("cycles_done", "0"),
+            "cur_path": data.get("cur_path", "0"),
+            "paths_total": data.get("paths_total", "0"),
+            "pending_total": data.get("pending_total", "0"),
+            "pending_favs": data.get("pending_favs", "0"),
+            "map_size": data.get("map_size", "0"),
+            "unique_hangs": data.get("unique_hangs", "0"),
+            "max_depth": data.get("max_depth", "0"),
+            "execs_per_sec": data.get("execs_per_sec", "0"),
         }
     except ValueError:
         return None
 
 
-def write_state_row(out_dir, state_path, last_update):
+def write_state_row(out_dir, state_path, plot_data_path, last_update):
     stats_path = os.path.join(out_dir, "fuzzer_stats")
     stats = read_fuzzer_stats(stats_path)
     if not stats or stats["last_update"] == 0:
@@ -45,6 +54,22 @@ def write_state_row(out_dir, state_path, last_update):
         if new_file:
             f.write("time_s,paths_found,unique_crashes\n")
         f.write(f"{elapsed},{stats['paths_found']},{stats['unique_crashes']}\n")
+
+    plot_new = not os.path.exists(plot_data_path)
+    with open(plot_data_path, "a", encoding="utf-8") as f:
+        if plot_new:
+            f.write(
+                "unix_time,cycles_done,cur_path,paths_total,pending_total,"
+                "pending_favs,map_size,unique_crashes,unique_hangs,max_depth,"
+                "execs_per_sec\n"
+            )
+        f.write(
+            f"{stats['last_update']},{stats['cycles_done']},{stats['cur_path']},"
+            f"{stats['paths_total']},{stats['pending_total']},"
+            f"{stats['pending_favs']},{stats['map_size']},"
+            f"{stats['unique_crashes']},{stats['unique_hangs']},"
+            f"{stats['max_depth']},{stats['execs_per_sec']}\n"
+        )
     return stats["last_update"]
 
 
@@ -95,12 +120,13 @@ def main():
         return 1
 
     os.makedirs(args.dest, exist_ok=True)
-    state_path = os.path.join(args.dest, "aflgo_state.csv")
+    state_path = os.path.join(args.out, "aflgo_state.csv")
+    plot_data_path = os.path.join(args.out, "aflgo_plot_data.csv")
 
     last_update = None
     warned = False
     while True:
-        new_update = write_state_row(args.out, state_path, last_update)
+        new_update = write_state_row(args.out, state_path, plot_data_path, last_update)
         if new_update is None:
             new_update = last_update
         if new_update == last_update:
@@ -108,7 +134,7 @@ def main():
                 print("fuzzer_stats not ready; waiting...")
                 warned = True
         else:
-            plot_state(state_path, args.dest)
+            plot_state(state_path, args.out)
             last_update = new_update
             warned = False
         time.sleep(args.interval)
