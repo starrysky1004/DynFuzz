@@ -67,6 +67,9 @@
 #define EFFICIENCY_MIN 0.2
 #define EFFICIENCY_MAX 1.5
 
+// Treat very low-weight targets as decoys.
+#define DECOY_WEIGHT_CUTOFF 25
+
 // Distance factor (trend-based)
 #define DISTANCE_HISTORY_SIZE 100
 #define DISTANCE_BASELINE_INIT 0
