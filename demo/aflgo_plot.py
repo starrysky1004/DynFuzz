@@ -36,18 +36,15 @@ def read_fuzzer_stats(stats_path):
         return None
 
 
-def write_state_row(out_dir, state_path, plot_data_path, last_update):
+def write_state_row(out_dir, state_path, plot_data_path, now_ts):
     stats_path = os.path.join(out_dir, "fuzzer_stats")
     stats = read_fuzzer_stats(stats_path)
     if not stats or stats["last_update"] == 0:
-        return last_update
+        return None
 
-    if last_update is not None and stats["last_update"] == last_update:
-        return last_update
-
-    elapsed = stats["last_update"]
-    if stats["start_time"] > 0:
-        elapsed = stats["last_update"] - stats["start_time"]
+    elapsed = 0
+    if stats["start_time"] > 0 and now_ts >= stats["start_time"]:
+        elapsed = now_ts - stats["start_time"]
 
     new_file = not os.path.exists(state_path)
     with open(state_path, "a", encoding="utf-8") as f:
@@ -123,21 +120,21 @@ def main():
     state_path = os.path.join(args.out, "aflgo_state.csv")
     plot_data_path = os.path.join(args.out, "aflgo_plot_data.csv")
 
-    last_update = None
+    last_plot_ts = 0
     warned = False
     while True:
-        new_update = write_state_row(args.out, state_path, plot_data_path, last_update)
-        if new_update is None:
-            new_update = last_update
-        if new_update == last_update:
+        now_ts = int(time.time())
+        update = write_state_row(args.out, state_path, plot_data_path, now_ts)
+        if update is None:
             if not warned:
                 print("fuzzer_stats not ready; waiting...")
                 warned = True
         else:
-            plot_state(state_path, args.out)
-            last_update = new_update
             warned = False
-        time.sleep(args.interval)
+        if now_ts - last_plot_ts >= args.interval:
+            plot_state(state_path, args.out)
+            last_plot_ts = now_ts
+        time.sleep(1.0)
 
 
 if __name__ == "__main__":

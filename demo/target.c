@@ -111,7 +111,7 @@ static void decoy_0(const unsigned char *buf, size_t len) {
   if ((buf[8] & 0x03) != 0x01) return;
   if ((unsigned char)(buf[9] ^ buf[10]) != 0x55) return;
 
-  decoy_spin(buf + 9, len - 9, 900u + (buf[11] & 0x3fu));
+  decoy_spin(buf + 9, len - 9, 200u + (buf[11] & 0x3fu));
   if ((buf[12] & 0x02u) != 0) {
     volatile unsigned int sink2 = buf[12]; /* TARGET_D0B */
     (void)sink2;
@@ -126,7 +126,7 @@ static void decoy_1(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] + buf[9]) != 0xa0) return;
   if ((buf[10] & 0x0f) != 0x06) return;
 
-  decoy_spin(buf + 10, len - 10, 950u + (buf[11] & 0x7fu));
+  decoy_spin(buf + 10, len - 10, 220u + (buf[11] & 0x7fu));
   if ((buf[12] & 0x04u) != 0) {
     volatile unsigned int sink2 = buf[12]; /* TARGET_D1B */
     (void)sink2;
@@ -141,7 +141,7 @@ static void decoy_2(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] | buf[9]) != 0x7f) return;
   if ((unsigned char)(buf[10] ^ buf[11]) != 0x33) return;
 
-  decoy_spin(buf + 10, len - 10, 1000u + (buf[12] & 0x7fu));
+  decoy_spin(buf + 10, len - 10, 240u + (buf[12] & 0x7fu));
   if ((buf[13] & 0x01u) != 0) {
     volatile unsigned int sink2 = buf[13]; /* TARGET_D2B */
     (void)sink2;
@@ -156,7 +156,7 @@ static void decoy_3(const unsigned char *buf, size_t len) {
   if ((buf[8] & 0x0f) != 0x0b) return;
   if (buf[9] != buf[10]) return;
 
-  decoy_spin(buf + 9, len - 9, 1050u + (buf[11] & 0x3fu));
+  decoy_spin(buf + 9, len - 9, 260u + (buf[11] & 0x3fu));
   if ((buf[12] & 0x08u) != 0) {
     volatile unsigned int sink2 = buf[12]; /* TARGET_D3B */
     (void)sink2;
@@ -171,7 +171,7 @@ static void decoy_4(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] + buf[9] + buf[10]) != 0x90) return;
   if ((buf[11] & 0xf0) != 0xa0) return;
 
-  decoy_spin(buf + 10, len - 10, 1100u + (buf[12] & 0x3fu));
+  decoy_spin(buf + 10, len - 10, 280u + (buf[12] & 0x3fu));
   if ((buf[13] & 0x02u) != 0) {
     volatile unsigned int sink2 = buf[13]; /* TARGET_D4B */
     (void)sink2;
@@ -186,7 +186,7 @@ static void decoy_5(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] ^ buf[9]) != 0x5a) return;
   if ((unsigned char)(buf[10] + buf[11]) != 0xb0) return;
 
-  decoy_spin(buf + 10, len - 10, 1200u + (buf[12] & 0x3fu));
+  decoy_spin(buf + 10, len - 10, 300u + (buf[12] & 0x3fu));
   if ((buf[13] & 0x10u) != 0) {
     volatile unsigned int sink2 = buf[13]; /* TARGET_D5B */
     (void)sink2;
@@ -201,7 +201,7 @@ static void decoy_6(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] & buf[9]) != 0x20) return;
   if ((unsigned char)(buf[10] | buf[11]) != 0x7e) return;
 
-  decoy_spin(buf + 10, len - 10, 1250u + (buf[12] & 0x3fu));
+  decoy_spin(buf + 10, len - 10, 320u + (buf[12] & 0x3fu));
   if ((buf[13] & 0x20u) != 0) {
     volatile unsigned int sink2 = buf[13]; /* TARGET_D6B */
     (void)sink2;
@@ -216,7 +216,7 @@ static void decoy_7(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] + buf[9]) != 0x66) return;
   if ((unsigned char)(buf[10] ^ buf[11]) != 0x6a) return;
 
-  decoy_spin(buf + 10, len - 10, 1300u + (buf[12] & 0x3fu));
+  decoy_spin(buf + 10, len - 10, 340u + (buf[12] & 0x3fu));
   if ((buf[13] & 0x01u) != 0) {
     volatile unsigned int sink2 = buf[13]; /* TARGET_D7B */
     (void)sink2;
@@ -231,7 +231,7 @@ static void decoy_8(const unsigned char *buf, size_t len) {
   if (buf[8] != 'X') return;
   if ((buf[9] & 0x07) != 0x03) return;
 
-  decoy_spin(buf + 8, len - 8, 1350u + (buf[10] & 0x3fu));
+  decoy_spin(buf + 8, len - 8, 360u + (buf[10] & 0x3fu));
   if ((buf[11] & 0x04u) != 0) {
     volatile unsigned int sink2 = buf[11]; /* TARGET_D8B */
     (void)sink2;
@@ -246,7 +246,7 @@ static void decoy_9(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[8] + buf[9]) != 0x80) return;
   if ((buf[10] & 0x0f) != 0x0d) return;
 
-  decoy_spin(buf + 9, len - 9, 1400u + (buf[11] & 0x3fu));
+  decoy_spin(buf + 9, len - 9, 380u + (buf[11] & 0x3fu));
   if ((buf[12] & 0x08u) != 0) {
     volatile unsigned int sink2 = buf[12]; /* TARGET_D9B */
     (void)sink2;

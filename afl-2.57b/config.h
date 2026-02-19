@@ -75,6 +75,7 @@
 #define DISTANCE_BASELINE_INIT 0
 #define TARGET_TRIGGER_MAX_DIST 2.0
 #define STAGNATION_PENALTY 0.3
+#define WEIGHT_PLOT_EVERY 200
 
 // Dynamic weight calculation structure
 struct dynamic_weight_state {

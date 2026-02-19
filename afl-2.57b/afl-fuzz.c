@@ -328,6 +328,7 @@ static u8* weight_plot_dir;
 static FILE* weight_plot_logs[MAX_TARGETS];
 static FILE* weight_status_logs[MAX_TARGETS];
 static u64 weight_status_last_ms = 0;
+static u64 weight_plot_last_exec = 0;
 
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
@@ -548,11 +549,10 @@ static void close_weight_logs(void) {
 static void log_weight_stats_all(void) {
   if (!dynamic_weight_enabled || num_targets == 0) return;
   init_weight_stats_log();
-  if (weight_stats_last_exec == total_execs) return;
-
   u64 now_ms = get_cur_time();
   u64 time_s = 0;
   u8 write_status = 0;
+  u8 write_plot = 0;
   if (now_ms >= start_time) {
     time_s = (now_ms - start_time) / 1000;
   }
@@ -560,12 +560,19 @@ static void log_weight_stats_all(void) {
     write_status = 1;
     weight_status_last_ms = now_ms;
   }
+  if (total_execs - weight_plot_last_exec >= WEIGHT_PLOT_EVERY) {
+    write_plot = 1;
+    weight_plot_last_exec = total_execs;
+  }
+
+  if (!write_status && !write_plot) return;
 
   for (u32 i = 0; i < num_targets; i++) {
     struct dynamic_weight_state* state = &target_states[i];
     const char* status = get_target_status(state);
 
-    if (weight_plot_logs[i]) {
+    if (write_plot && weight_plot_logs[i] &&
+        state->static_weight > DECOY_WEIGHT_CUTOFF) {
       fprintf(weight_plot_logs[i], "%llu,%.4f,%.4f,%.4f,%.4f\n",
               (unsigned long long)total_execs, state->success_factor,
               state->efficiency_factor, state->distance_factor,
@@ -583,9 +590,11 @@ static void log_weight_stats_all(void) {
     }
   }
 
-  for (u32 i = 0; i < num_targets; i++) {
-    if (weight_plot_logs[i]) fflush(weight_plot_logs[i]);
-    if (write_status && weight_status_logs[i]) fflush(weight_status_logs[i]);
+  if (write_plot || write_status) {
+    for (u32 i = 0; i < num_targets; i++) {
+      if (write_plot && weight_plot_logs[i]) fflush(weight_plot_logs[i]);
+      if (write_status && weight_status_logs[i]) fflush(weight_status_logs[i]);
+    }
   }
 
   weight_stats_last_exec = total_execs;
