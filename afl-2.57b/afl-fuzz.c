@@ -5148,6 +5148,12 @@ static double calculate_success_factor(struct dynamic_weight_state* state) {
   if (state->has_triggered) {
     return TRIGGERED_SUCCESS_FACTOR;
   }
+
+  if (state->success_count == SUCCESS_ALPHA_INIT &&
+      state->failure_count == SUCCESS_BETA_INIT &&
+      state->recent_executions == 0) {
+    return 1.0;
+  }
   
   // Bayesian estimation: (α + 1) / (α + β + 2)
   double factor = (double)(state->success_count + 1) / 
@@ -5161,6 +5167,10 @@ static double calculate_success_factor(struct dynamic_weight_state* state) {
 }
 
 static double calculate_efficiency_factor(struct dynamic_weight_state* state) {
+  if (state->recent_executions == 0) {
+    return 1.0;
+  }
+
   // Calculate efficiency rate η_t
   if (state->recent_executions > 0) {
     state->efficiency_rate = (double)state->recent_discoveries / 
