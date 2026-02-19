@@ -41,9 +41,9 @@ target.c:430 15
 target.c:434 15
 target.c:325 100
 target.c:335 100
-target.c:347 80
+target.c:347 70
 target.c:357 100
 target.c:369 100
-target.c:381 80
-target.c:393 80
-target.c:405 80
+target.c:381 70
+target.c:393 70
+target.c:405 70

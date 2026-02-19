@@ -381,6 +381,22 @@ static s32 select_trigger_target_on_crash(void) {
 
   for (u32 i = 0; i < num_targets; i++) {
     if (!hits[i]) continue;
+    if (target_states[i].static_weight <= DECOY_WEIGHT_CUTOFF) continue;
+    u64 sum = target_stats[i * 2];
+    u64 cnt = target_stats[i * 2 + 1];
+    if (!cnt) continue;
+
+    double avg = (double)sum / (double)cnt;
+    if (best_idx < 0 || avg < best_avg) {
+      best_idx = (s32)i;
+      best_avg = avg;
+    }
+  }
+
+  if (best_idx >= 0) return best_idx;
+
+  for (u32 i = 0; i < num_targets; i++) {
+    if (!hits[i]) continue;
     u64 sum = target_stats[i * 2];
     u64 cnt = target_stats[i * 2 + 1];
     if (!cnt) continue;
