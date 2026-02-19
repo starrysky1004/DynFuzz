@@ -266,22 +266,28 @@ def main():
 
     weight_stats = os.path.join(args.out, "weight_stats.csv")
     plot_dir = os.path.join(args.out, "weight_plot")
+    use_weight_stats = os.path.isfile(weight_stats)
 
     last_exec = None
     last_update = None
     last_status_exec = None
     while True:
-        exec_count = get_exec_count(weight_stats)
-        if exec_count is not None:
-            if last_exec is None or exec_count - last_exec >= args.every:
-                update_plots(plot_dir)
-                last_update, elapsed = update_fuzzer_state(args.out, plot_dir, last_update)
-                timestamp = elapsed if elapsed is not None else int(time.time())
-                last_status_exec = update_status_series(
-                    weight_stats, plot_dir, timestamp, last_status_exec
-                )
-                write_fuzzer_plots(plot_dir)
-                last_exec = exec_count
+        if use_weight_stats:
+            exec_count = get_exec_count(weight_stats)
+            if exec_count is not None:
+                if last_exec is None or exec_count - last_exec >= args.every:
+                    update_plots(plot_dir)
+                    last_update, elapsed = update_fuzzer_state(args.out, plot_dir, last_update)
+                    timestamp = elapsed if elapsed is not None else int(time.time())
+                    last_status_exec = update_status_series(
+                        weight_stats, plot_dir, timestamp, last_status_exec
+                    )
+                    write_fuzzer_plots(plot_dir)
+                    last_exec = exec_count
+        else:
+            update_plots(plot_dir)
+            last_update, _ = update_fuzzer_state(args.out, plot_dir, last_update)
+            write_fuzzer_plots(plot_dir)
         time.sleep(args.interval)
 
 

@@ -326,6 +326,8 @@ static FILE* dyn_weight_debug_log;
 static u8 weight_stats_log_warned;
 static u8* weight_plot_dir;
 static FILE* weight_plot_logs[MAX_TARGETS];
+static FILE* weight_status_logs[MAX_TARGETS];
+static u64 weight_status_last_ms = 0;
 
 static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
@@ -441,20 +443,7 @@ static const char* get_target_status(const struct dynamic_weight_state* state) {
 }
 
 static void init_weight_stats_log(void) {
-  if (weight_stats_log || !dynamic_weight_enabled || num_targets == 0) return;
-
-  u8* logfn = alloc_printf("%s/weight_stats.csv", out_dir);
-  weight_stats_log = fopen(logfn, "w");
-  if (weight_stats_log) {
-    fprintf(weight_stats_log,
-            "exec_count,target_idx,static_weight,dynamic_weight,"
-            "success_factor,efficiency_factor,distance_factor,status\n");
-    log_dyn_weight("weight_stats: created '%s'", logfn);
-  } else {
-    log_dyn_weight("weight_stats: create failed '%s': %s",
-                   logfn, strerror(errno));
-  }
-  ck_free(logfn);
+  if (weight_plot_dir || !dynamic_weight_enabled || num_targets == 0) return;
 
   weight_plot_dir = alloc_printf("%s/weight_plot", out_dir);
   if (mkdir(weight_plot_dir, 0700) && errno != EEXIST) {
@@ -473,6 +462,16 @@ static void init_weight_stats_log(void) {
                      plotfn, strerror(errno));
     }
     ck_free(plotfn);
+
+    u8* statusfn = alloc_printf("%s/target_%u_status.csv", weight_plot_dir, i);
+    weight_status_logs[i] = fopen(statusfn, "w");
+    if (weight_status_logs[i]) {
+      fprintf(weight_status_logs[i], "time_s,status_val,status_label\n");
+    } else {
+      log_dyn_weight("weight_plot: create failed '%s': %s",
+                     statusfn, strerror(errno));
+    }
+    ck_free(statusfn);
 
     u8* gps = alloc_printf("%s/target_%u.gp", weight_plot_dir, i);
     FILE* gp = fopen(gps, "w");
@@ -538,23 +537,32 @@ static void close_weight_logs(void) {
       fclose(weight_plot_logs[i]);
       weight_plot_logs[i] = NULL;
     }
+    if (weight_status_logs[i]) {
+      fclose(weight_status_logs[i]);
+      weight_status_logs[i] = NULL;
+    }
   }
 }
 
 static void log_weight_stats_all(void) {
   if (!dynamic_weight_enabled || num_targets == 0) return;
   init_weight_stats_log();
-  if (!weight_stats_log) return;
   if (weight_stats_last_exec == total_execs) return;
+
+  u64 now_ms = get_cur_time();
+  u64 time_s = 0;
+  u8 write_status = 0;
+  if (now_ms >= start_time) {
+    time_s = (now_ms - start_time) / 1000;
+  }
+  if (now_ms - weight_status_last_ms >= 1000) {
+    write_status = 1;
+    weight_status_last_ms = now_ms;
+  }
 
   for (u32 i = 0; i < num_targets; i++) {
     struct dynamic_weight_state* state = &target_states[i];
     const char* status = get_target_status(state);
-    fprintf(weight_stats_log,
-            "%llu,%u,%u,%.4f,%.4f,%.4f,%.4f,%s\n",
-            (unsigned long long)total_execs, i, state->static_weight,
-            state->dynamic_weight, state->success_factor,
-            state->efficiency_factor, state->distance_factor, status);
 
     if (weight_plot_logs[i]) {
       fprintf(weight_plot_logs[i], "%llu,%.4f,%.4f,%.4f,%.4f\n",
@@ -562,11 +570,21 @@ static void log_weight_stats_all(void) {
               state->efficiency_factor, state->distance_factor,
               state->dynamic_weight);
     }
+
+    if (write_status && weight_status_logs[i]) {
+      int status_val = 3;
+      if (!strcmp(status, "triggered_crash")) status_val = 0;
+      else if (!strcmp(status, "reached_no_crash")) status_val = 1;
+      else if (!strcmp(status, "near_target")) status_val = 2;
+      else if (!strcmp(status, "long_no_progress")) status_val = 4;
+      fprintf(weight_status_logs[i], "%llu,%d,%s\n",
+              (unsigned long long)time_s, status_val, status);
+    }
   }
 
-  fflush(weight_stats_log);
   for (u32 i = 0; i < num_targets; i++) {
     if (weight_plot_logs[i]) fflush(weight_plot_logs[i]);
+    if (write_status && weight_status_logs[i]) fflush(weight_status_logs[i]);
   }
 
   weight_stats_last_exec = total_execs;
@@ -5259,13 +5277,7 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
     state->dynamic_weight *= STAGNATION_PENALTY;
   }
 
-  if (!weight_stats_log && dynamic_weight_enabled &&
-             num_targets > 0 && total_execs > 0 &&
-             !weight_stats_log_warned) {
-    log_dyn_weight("weight_stats: not initialized at exec=%llu",
-                   (unsigned long long)total_execs);
-    weight_stats_log_warned = 1;
-  }
+  (void)weight_stats_log_warned;
 }
 
 static void update_target_success(u32 target_idx, u8 has_new_coverage) {
