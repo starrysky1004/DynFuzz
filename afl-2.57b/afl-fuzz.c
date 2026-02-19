@@ -332,6 +332,17 @@ static s32 update_targets_for_exec(u8 has_new_coverage);
 static void mark_target_triggered(u32 target_idx);
 static s32 select_trigger_target_on_crash(void);
 
+static double get_target_weight_scale(u32 idx) {
+  double w = target_states[idx].dynamic_weight;
+  if (w <= 0) w = target_states[idx].static_weight;
+  if (w <= 0) return 1.0;
+
+  double scale = w / 50.0;
+  if (scale < 0.5) scale = 0.5;
+  if (scale > 2.0) scale = 2.0;
+  return scale;
+}
+
 static void open_dyn_weight_log(void) {
   if (dyn_weight_debug_log || !out_dir) return;
   u8* logfn = alloc_printf("%s/dynamic_weight_debug.log", out_dir);
@@ -5287,8 +5298,10 @@ static s32 select_target_for_exec(void) {
 
   s32 best_idx = -1;
   double best_avg = 0.0;
+  double best_score = 0.0;
   s32 best_triggered_idx = -1;
   double best_triggered_avg = 0.0;
+  double best_triggered_score = 0.0;
 
 #ifdef __x86_64__
   u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
@@ -5303,17 +5316,20 @@ static s32 select_target_for_exec(void) {
     if (!cnt) continue;
 
     double avg = (double)sum / (double)cnt;
+    double score = avg / get_target_weight_scale(i);
     if (target_states[i].has_triggered) {
-      if (best_triggered_idx < 0 || avg < best_triggered_avg) {
+      if (best_triggered_idx < 0 || score < best_triggered_score) {
         best_triggered_idx = (s32)i;
         best_triggered_avg = avg;
+        best_triggered_score = score;
       }
       continue;
     }
 
-    if (best_idx < 0 || avg < best_avg) {
+    if (best_idx < 0 || score < best_score) {
       best_idx = (s32)i;
       best_avg = avg;
+      best_score = score;
     }
   }
 
@@ -5331,8 +5347,10 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
 
   s32 best_idx = -1;
   double best_avg = 0.0;
+  double best_score = 0.0;
   s32 best_triggered_idx = -1;
   double best_triggered_avg = 0.0;
+  double best_triggered_score = 0.0;
 
 #ifdef __x86_64__
   u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
@@ -5349,17 +5367,20 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
     double avg = (double)sum / (double)cnt;
     update_target_distance(i, avg);
 
+    double score = avg / get_target_weight_scale(i);
     if (target_states[i].has_triggered) {
-      if (best_triggered_idx < 0 || avg < best_triggered_avg) {
+      if (best_triggered_idx < 0 || score < best_triggered_score) {
         best_triggered_idx = (s32)i;
         best_triggered_avg = avg;
+        best_triggered_score = score;
       }
       continue;
     }
 
-    if (best_idx < 0 || avg < best_avg) {
+    if (best_idx < 0 || score < best_score) {
       best_idx = (s32)i;
       best_avg = avg;
+      best_score = score;
     }
   }
 
