@@ -58,6 +58,7 @@
 #define TRIGGERED_SUCCESS_FACTOR 0.02
 #define TRIGGERED_EFFICIENCY_FACTOR 0.2
 #define TRIGGERED_DISTANCE_FACTOR 0.3
+#define TRIGGERED_QUEUE_PENALTY 0.2
 
 // Efficiency factor (EMA-based)
 #define EFFICIENCY_WINDOW 1000
@@ -69,6 +70,7 @@
 
 // Treat very low-weight targets as decoys.
 #define DECOY_WEIGHT_CUTOFF 25
+#define DECOY_QUEUE_PENALTY 0.1
 
 // Distance factor (trend-based)
 #define DISTANCE_HISTORY_SIZE 100

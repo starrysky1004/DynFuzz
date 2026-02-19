@@ -5412,9 +5412,6 @@ static s32 select_target_for_exec(void) {
   }
 
   cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
-  if (cur_target_avg_dist >= 0) {
-    cur_distance = cur_target_avg_dist;
-  }
   return best_idx;
 }
 
@@ -5424,15 +5421,17 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
   s32 best_idx = -1;
   double best_avg = 0.0;
   double best_score = 0.0;
-  u8 best_improved = 0;
   s32 best_triggered_idx = -1;
   double best_triggered_avg = 0.0;
   double best_triggered_score = 0.0;
-  u8 best_triggered_improved = 0;
   s32 best_decoy_idx = -1;
   double best_decoy_avg = 0.0;
   double best_decoy_score = 0.0;
-  u8 best_decoy_improved = 0;
+  u8 seen[MAX_TARGETS];
+  u8 improved_flags[MAX_TARGETS];
+
+  memset(seen, 0, sizeof(seen));
+  memset(improved_flags, 0, sizeof(improved_flags));
 
 #ifdef __x86_64__
   u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
@@ -5450,6 +5449,8 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
     double avg = (double)sum / (double)cnt;
     update_target_distance(i, avg);
     u8 improved = (prev > 0 && avg + 1e-6 < prev) ? 1 : 0;
+    seen[i] = 1;
+    improved_flags[i] = improved;
 
     double score = avg / get_target_weight_scale(i);
     if (target_states[i].static_weight <= DECOY_WEIGHT_CUTOFF) {
@@ -5457,7 +5458,6 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
         best_decoy_idx = (s32)i;
         best_decoy_avg = avg;
         best_decoy_score = score;
-        best_decoy_improved = improved;
       }
       continue;
     }
@@ -5466,7 +5466,6 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
         best_triggered_idx = (s32)i;
         best_triggered_avg = avg;
         best_triggered_score = score;
-        best_triggered_improved = improved;
       }
       continue;
     }
@@ -5475,31 +5474,29 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
       best_idx = (s32)i;
       best_avg = avg;
       best_score = score;
-      best_improved = improved;
     }
   }
 
   if (best_idx < 0 && best_triggered_idx >= 0) {
     best_idx = best_triggered_idx;
     best_avg = best_triggered_avg;
-    best_improved = best_triggered_improved;
   }
 
   if (best_idx < 0 && best_decoy_idx >= 0) {
     best_idx = best_decoy_idx;
     best_avg = best_decoy_avg;
-    best_improved = best_decoy_improved;
   }
 
-  if (best_idx >= 0) {
-    update_target_success((u32)best_idx, has_new_coverage || best_improved);
+  for (u32 i = 0; i < num_targets; i++) {
+    if (!seen[i]) continue;
+    if (target_states[i].static_weight <= DECOY_WEIGHT_CUTOFF) continue;
+    u8 success = improved_flags[i];
+    if (has_new_coverage && (s32)i == best_idx) success = 1;
+    update_target_success(i, success);
   }
 
   cur_target_idx = best_idx;
   cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
-  if (cur_target_avg_dist >= 0) {
-    cur_distance = cur_target_avg_dist;
-  }
   log_weight_stats_all();
   return best_idx;
 }
@@ -5694,9 +5691,9 @@ static u32 calculate_score(struct queue_entry* q) {
     if (target_idx >= 0 && (u32)target_idx < num_targets) {
       double weight_factor = 1.0;
       if (target_states[target_idx].has_triggered) {
-        weight_factor = 0.05;
+        weight_factor = TRIGGERED_QUEUE_PENALTY;
       } else if (target_states[target_idx].static_weight <= DECOY_WEIGHT_CUTOFF) {
-        weight_factor = 0.05;
+        weight_factor = DECOY_QUEUE_PENALTY;
       } else {
         double target_weight = target_states[target_idx].dynamic_weight;
         if (target_weight > 0) {
