@@ -338,7 +338,7 @@ static double get_target_weight_scale(u32 idx) {
   if (w <= 0) return 1.0;
 
   double scale = w / 50.0;
-  if (scale < 0.5) scale = 0.5;
+  if (scale < 0.2) scale = 0.2;
   if (scale > 2.0) scale = 2.0;
   return scale;
 }
@@ -5593,9 +5593,8 @@ static u32 calculate_score(struct queue_entry* q) {
         if (target_weight > 0) {
           // Normalize weight impact: [10, 100] -> [0.5, 2.0]
           weight_factor = 1.0 + (target_weight - 50.0) / 50.0;
-          if (weight_factor < 0.5) weight_factor = 0.5;
+          if (weight_factor < 0.3) weight_factor = 0.3;
           if (weight_factor > 2.0) weight_factor = 2.0;
-          if (weight_factor < 1.0) weight_factor = 1.0;
         }
       }
 

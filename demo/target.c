@@ -37,6 +37,49 @@ static void noise_paths(const unsigned char *buf, size_t len) {
   }
 }
 
+static void decoy_burn(const unsigned char *buf, size_t len, unsigned int rounds) {
+  if (len == 0) return;
+  unsigned int acc = 0x811c9dc5u;
+  unsigned int idx = 0;
+  for (unsigned int i = 0; i < rounds; i++) {
+    idx = (idx + buf[(idx + i) % len] + i) % (unsigned int)len;
+    acc = (acc * 16777619u) ^ buf[idx];
+  }
+  if (acc == 0xdeadbeefu) {
+    volatile unsigned int sink = acc;
+    (void)sink;
+  }
+}
+
+static void decoy_branch(const unsigned char *buf, size_t len, unsigned int seed) {
+  if (len == 0) return;
+  unsigned int acc = seed ^ 0x9e3779b9u;
+  unsigned int mode = (seed ^ buf[0]) & 0x03u;
+
+  if (mode == 0) {
+    for (unsigned int i = 0; i < 32; i++) {
+      acc = (acc + buf[i % len]) ^ (acc >> 1);
+    }
+  } else if (mode == 1) {
+    for (unsigned int i = 0; i < 32; i++) {
+      acc = (acc * 33u) + buf[(i * 3u) % len];
+    }
+  } else if (mode == 2) {
+    for (unsigned int i = 0; i < 32; i++) {
+      acc ^= (unsigned int)(buf[(i * 5u) % len] << (i & 7u));
+    }
+  } else {
+    for (unsigned int i = 0; i < 32; i++) {
+      acc += (unsigned int)(buf[(i * 7u) % len] ^ 0x5au);
+    }
+  }
+
+  if ((acc & 0xffu) == 0x7du) {
+    volatile unsigned int sink = acc;
+    (void)sink;
+  }
+}
+
 static void decoy_0(const unsigned char *buf, size_t len) {
   if (len < 20) return;
   if (buf[6] != 'D' || buf[7] != '0') return;
@@ -49,6 +92,8 @@ static void decoy_0(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_D0 */
   }
+  decoy_burn(buf + 10, len - 10, 2200u + ((unsigned int)buf[9] & 0x1ffu));
+  decoy_branch(buf + 10, len - 10, (unsigned int)buf[8]);
   if (n > 6 && d[0] == 'X') {
     volatile char sink = d[1];
     (void)sink;
@@ -67,6 +112,8 @@ static void decoy_1(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D1 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[9]);
   if (n > 6 && d[1] == 'Y') {
     volatile char sink = d[2];
     (void)sink;
@@ -85,6 +132,8 @@ static void decoy_2(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D2 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[8]);
   if (n > 6 && d[2] == 'Z') {
     volatile char sink = d[3];
     (void)sink;
@@ -103,6 +152,8 @@ static void decoy_3(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_D3 */
   }
+  decoy_burn(buf + 10, len - 10, 2200u + ((unsigned int)buf[9] & 0x1ffu));
+  decoy_branch(buf + 10, len - 10, (unsigned int)buf[8]);
   if (n > 6 && d[3] == 'Q') {
     volatile char sink = d[4];
     (void)sink;
@@ -121,6 +172,8 @@ static void decoy_4(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D4 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[9]);
   if (n > 6 && d[4] == 'R') {
     volatile char sink = d[5];
     (void)sink;
@@ -140,6 +193,8 @@ static void decoy_5(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D5 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[9]);
   if (n > 6 && d[5] == 'S') {
     volatile char sink = d[6];
     (void)sink;
@@ -158,6 +213,8 @@ static void decoy_6(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_D6 */
   }
+  decoy_burn(buf + 10, len - 10, 2200u + ((unsigned int)buf[9] & 0x1ffu));
+  decoy_branch(buf + 10, len - 10, (unsigned int)buf[8]);
   if (n > 6 && d[6] == 'T') {
     volatile char sink = d[7];
     (void)sink;
@@ -176,6 +233,8 @@ static void decoy_7(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D7 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[8]);
   if (n > 6 && d[0] == 'U') {
     volatile char sink = d[1];
     (void)sink;
@@ -194,6 +253,8 @@ static void decoy_8(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D8 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[9]);
   if (n > 6 && d[2] == 'V') {
     volatile char sink = d[3];
     (void)sink;
@@ -212,6 +273,8 @@ static void decoy_9(const unsigned char *buf, size_t len) {
   for (unsigned int i = 0; i < n; i++) {
     d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D9 */
   }
+  decoy_burn(buf + 11, len - 11, 2200u + ((unsigned int)buf[10] & 0x1ffu));
+  decoy_branch(buf + 11, len - 11, (unsigned int)buf[9]);
   if (n > 6 && d[3] == 'W') {
     volatile char sink = d[4];
     (void)sink;
