@@ -333,6 +333,7 @@ static s32 select_target_for_exec(void);
 static s32 update_targets_for_exec(u8 has_new_coverage);
 static void mark_target_triggered(u32 target_idx);
 static s32 select_trigger_target_on_crash(void);
+static u64 get_cur_time(void);
 
 static double get_target_weight_scale(u32 idx) {
   double w = target_states[idx].dynamic_weight;
