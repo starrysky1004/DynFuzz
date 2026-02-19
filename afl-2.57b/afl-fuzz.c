@@ -342,7 +342,7 @@ static double get_target_weight_scale(u32 idx) {
   }
 
   double scale = w / 50.0;
-  if (scale < 0.2) scale = 0.2;
+  if (scale < 0.1) scale = 0.1;
   if (scale > 2.0) scale = 2.0;
   return scale;
 }
@@ -5225,8 +5225,12 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
                           state->efficiency_factor * 
                           state->distance_factor;
 
-  if (!state->has_triggered && state->dynamic_weight < state->static_weight) {
-    state->dynamic_weight = state->static_weight;
+  if (!state->has_triggered &&
+      state->distance_history_count >= DISTANCE_HISTORY_SIZE &&
+      state->prev_distance > 0 &&
+      state->recent_discoveries == 0 &&
+      state->last_avg_distance >= state->prev_distance) {
+    state->dynamic_weight *= STAGNATION_PENALTY;
   }
 
   if (!weight_stats_log && dynamic_weight_enabled &&
@@ -5372,12 +5376,15 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
   s32 best_idx = -1;
   double best_avg = 0.0;
   double best_score = 0.0;
+  u8 best_improved = 0;
   s32 best_triggered_idx = -1;
   double best_triggered_avg = 0.0;
   double best_triggered_score = 0.0;
+  u8 best_triggered_improved = 0;
   s32 best_decoy_idx = -1;
   double best_decoy_avg = 0.0;
   double best_decoy_score = 0.0;
+  u8 best_decoy_improved = 0;
 
 #ifdef __x86_64__
   u64* target_stats = (u64*)(trace_bits + AFLGO_TARGET_DIST_OFFSET);
@@ -5391,8 +5398,10 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
 
     if (!cnt) continue;
 
+    double prev = target_states[i].last_avg_distance;
     double avg = (double)sum / (double)cnt;
     update_target_distance(i, avg);
+    u8 improved = (prev > 0 && avg + 1e-6 < prev) ? 1 : 0;
 
     double score = avg / get_target_weight_scale(i);
     if (target_states[i].static_weight <= DECOY_WEIGHT_CUTOFF) {
@@ -5400,6 +5409,7 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
         best_decoy_idx = (s32)i;
         best_decoy_avg = avg;
         best_decoy_score = score;
+        best_decoy_improved = improved;
       }
       continue;
     }
@@ -5408,6 +5418,7 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
         best_triggered_idx = (s32)i;
         best_triggered_avg = avg;
         best_triggered_score = score;
+        best_triggered_improved = improved;
       }
       continue;
     }
@@ -5416,20 +5427,25 @@ static s32 update_targets_for_exec(u8 has_new_coverage) {
       best_idx = (s32)i;
       best_avg = avg;
       best_score = score;
+      best_improved = improved;
     }
   }
 
   if (best_idx < 0 && best_triggered_idx >= 0) {
     best_idx = best_triggered_idx;
     best_avg = best_triggered_avg;
+    best_improved = best_triggered_improved;
   }
 
   if (best_idx < 0 && best_decoy_idx >= 0) {
     best_idx = best_decoy_idx;
     best_avg = best_decoy_avg;
+    best_improved = best_decoy_improved;
   }
 
-  if (best_idx >= 0) update_target_success((u32)best_idx, has_new_coverage);
+  if (best_idx >= 0) {
+    update_target_success((u32)best_idx, has_new_coverage || best_improved);
+  }
 
   cur_target_idx = best_idx;
   cur_target_avg_dist = best_idx >= 0 ? best_avg : -1.0;
