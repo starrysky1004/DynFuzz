@@ -315,6 +315,66 @@ static void decoy_13(const unsigned char *buf, size_t len) {
   }
 }
 
+__attribute__((noinline)) static void hit_r0(void) {
+  volatile int x = 1; /* TARGET_R0 */
+  if (x) crash_now("R0");
+}
+
+__attribute__((noinline)) static void hit_r1(void) {
+  volatile int x = 1; /* TARGET_R1 */
+  if (x) crash_now("R1");
+}
+
+__attribute__((noinline)) static void hit_r2(void) {
+  volatile int x = 1; /* TARGET_R2 */
+  if (x) crash_now("R2");
+}
+
+__attribute__((noinline)) static void hit_r3(void) {
+  volatile int x = 1; /* TARGET_R3 */
+  if (x) crash_now("R3");
+}
+
+__attribute__((noinline)) static void hit_r4(void) {
+  volatile int x = 1; /* TARGET_R4 */
+  if (x) crash_now("R4");
+}
+
+__attribute__((noinline)) static void hit_r5(void) {
+  volatile int x = 1; /* TARGET_R5 */
+  if (x) crash_now("R5");
+}
+
+__attribute__((noinline)) static void hit_r6(void) {
+  volatile int x = 1; /* TARGET_R6 */
+  if (x) crash_now("R6");
+}
+
+__attribute__((noinline)) static void hit_r7(void) {
+  volatile int x = 1; /* TARGET_R7 */
+  if (x) crash_now("R7");
+}
+
+__attribute__((noinline)) static void hit_r8(void) {
+  volatile int x = 1; /* TARGET_R8 */
+  if (x) crash_now("R8");
+}
+
+__attribute__((noinline)) static void hit_r9(void) {
+  volatile int x = 1; /* TARGET_R9 */
+  if (x) crash_now("R9");
+}
+
+__attribute__((noinline)) static void hit_r10(void) {
+  volatile int x = 1; /* TARGET_R10 */
+  if (x) crash_now("R10");
+}
+
+__attribute__((noinline)) static void hit_r11(void) {
+  volatile int x = 1; /* TARGET_R11 */
+  if (x) crash_now("R11");
+}
+
 static void real_0(const unsigned char *buf, size_t len) {
   if (len < 24) return;
   if (buf[6] != 'R' || buf[7] != '0') return;
@@ -322,7 +382,7 @@ static void real_0(const unsigned char *buf, size_t len) {
   if (buf[10] != 'E') return;
   if ((buf[11] & 0x0f) != 0x0a) return;
 
-  if (buf[12] == '0' && buf[13] == 'X') crash_now("R0"); /* TARGET_R0 */
+  if (buf[12] == '0' && buf[13] == 'X') hit_r0();
 }
 
 static void real_1(const unsigned char *buf, size_t len) {
@@ -332,7 +392,7 @@ static void real_1(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[11] ^ buf[12]) != 0x3c) return;
   if (buf[13] != 'M') return;
 
-  if (buf[14] == '1') crash_now("R1"); /* TARGET_R1 */
+  if (buf[14] == '1') hit_r1();
 }
 
 static void real_2(const unsigned char *buf, size_t len) {
@@ -344,7 +404,7 @@ static void real_2(const unsigned char *buf, size_t len) {
   unsigned int h = tiny_hash(buf + 14, 6);
   if ((h & 0xff) != 0x5a) return;
 
-  if (buf[20] == '2') crash_now("R2"); /* TARGET_R2 */
+  if (buf[20] == '2') hit_r2();
 }
 
 static void real_3(const unsigned char *buf, size_t len) {
@@ -354,7 +414,7 @@ static void real_3(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[10] + buf[11]) != 0xaa) return;
   if ((unsigned char)(buf[12] ^ buf[13]) != 0x6b) return;
 
-  if (buf[14] == '3') crash_now("R3"); /* TARGET_R3 */
+  if (buf[14] == '3') hit_r3();
 }
 
 static void real_4(const unsigned char *buf, size_t len) {
@@ -366,7 +426,7 @@ static void real_4(const unsigned char *buf, size_t len) {
   unsigned int h = tiny_hash(buf + 15, 8);
   if ((h & 0x7f) != 0x2d) return;
 
-  if (buf[23] == '4') crash_now("R4"); /* TARGET_R4 */
+  if (buf[23] == '4') hit_r4();
 }
 
 static void real_5(const unsigned char *buf, size_t len) {
@@ -378,7 +438,7 @@ static void real_5(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[12] & buf[13]) != 0x20) return;
   if (memcmp(buf + 14, "RID", 3) != 0) return;
 
-  if (buf[17] == '5') crash_now("R5"); /* TARGET_R5 */
+  if (buf[17] == '5') hit_r5();
 }
 
 static void real_6(const unsigned char *buf, size_t len) {
@@ -390,7 +450,7 @@ static void real_6(const unsigned char *buf, size_t len) {
   if ((h % 131u) != 17u) return;
   if ((unsigned char)(buf[23] ^ buf[24]) != 0x5a) return;
 
-  if (buf[25] == '6') crash_now("R6"); /* TARGET_R6 */
+  if (buf[25] == '6') hit_r6();
 }
 
 static void real_7(const unsigned char *buf, size_t len) {
@@ -402,7 +462,53 @@ static void real_7(const unsigned char *buf, size_t len) {
   unsigned int h = tiny_hash(buf + 12, 12);
   if ((h & 0x1ff) != 0x155) return;
 
-  if (buf[24] == '7') crash_now("R7"); /* TARGET_R7 */
+  if (buf[24] == '7') hit_r7();
+}
+
+static void real_8(const unsigned char *buf, size_t len) {
+  if (len < 28) return;
+  if (buf[6] != 'R' || buf[7] != '8') return;
+  if (memcmp(buf + 8, "LOCK", 4) != 0) return;
+  if ((unsigned char)(buf[12] + buf[13]) != 0x6b) return;
+
+  unsigned int h = tiny_hash(buf + 14, 4);
+  if ((h & 0x3f) != 0x1d) return;
+
+  if (buf[18] == '8') hit_r8();
+}
+
+static void real_9(const unsigned char *buf, size_t len) {
+  if (len < 28) return;
+  if (buf[6] != 'R' || buf[7] != '9') return;
+  if ((unsigned char)(buf[8] ^ buf[9]) != 0x5a) return;
+  if ((unsigned char)(buf[10] + buf[11]) != 0x80) return;
+
+  unsigned int h = tiny_hash(buf + 12, 6);
+  if ((h % 29u) != 7u) return;
+
+  if (buf[19] == '9') hit_r9();
+}
+
+static void real_10(const unsigned char *buf, size_t len) {
+  if (len < 30) return;
+  if (buf[6] != 'R' || buf[7] != 'A') return;
+  if (memcmp(buf + 8, "SEED", 4) != 0) return;
+  if ((unsigned char)(buf[12] + buf[13]) != 0x90) return;
+  if ((buf[14] & 0x03u) != 0x02) return;
+
+  if (buf[18] == 'A') hit_r10();
+}
+
+static void real_11(const unsigned char *buf, size_t len) {
+  if (len < 32) return;
+  if (buf[6] != 'R' || buf[7] != 'B') return;
+  if (memcmp(buf + 8, "PATH", 4) != 0) return;
+  if ((unsigned char)(buf[12] ^ buf[13]) != 0x6a) return;
+
+  unsigned int h = tiny_hash(buf + 14, 8);
+  if ((h % 97u) != 31u) return;
+
+  if (buf[22] == 'B') hit_r11();
 }
 
 int main(int argc, char **argv) {
@@ -460,6 +566,10 @@ int main(int argc, char **argv) {
   real_5(buf, len);
   real_6(buf, len);
   real_7(buf, len);
+  real_8(buf, len);
+  real_9(buf, len);
+  real_10(buf, len);
+  real_11(buf, len);
 
   return 0;
 }
