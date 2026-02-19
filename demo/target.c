@@ -37,6 +37,187 @@ static void noise_paths(const unsigned char *buf, size_t len) {
   }
 }
 
+static void decoy_0(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '0') return;
+  if ((buf[8] & 0x07) != 0x03) return;
+
+  unsigned char n = (unsigned char)((buf[9] % 5) + 3); /* 3..7 */
+  if (n > len - 10) n = (unsigned char)(len - 10);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_D0 */
+  }
+  if (n > 6 && d[0] == 'X') {
+    volatile char sink = d[1];
+    (void)sink;
+  }
+}
+
+static void decoy_1(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '1') return;
+  if (((unsigned char)buf[8] ^ (unsigned char)buf[9]) != 0x5a) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D1 */
+  }
+  if (n > 6 && d[1] == 'Y') {
+    volatile char sink = d[2];
+    (void)sink;
+  }
+}
+
+static void decoy_2(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '2') return;
+  if ((unsigned char)(buf[8] + buf[9]) != 0x90) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D2 */
+  }
+  if (n > 6 && d[2] == 'Z') {
+    volatile char sink = d[3];
+    (void)sink;
+  }
+}
+
+static void decoy_3(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '3') return;
+  if (buf[8] != 'K') return;
+
+  unsigned char n = (unsigned char)((buf[9] % 5) + 3);
+  if (n > len - 10) n = (unsigned char)(len - 10);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_D3 */
+  }
+  if (n > 6 && d[3] == 'Q') {
+    volatile char sink = d[4];
+    (void)sink;
+  }
+}
+
+static void decoy_4(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '4') return;
+  if ((unsigned char)(buf[8] | buf[9]) != 0x7f) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D4 */
+  }
+  if (n > 6 && d[4] == 'R') {
+    volatile char sink = d[5];
+    (void)sink;
+  }
+}
+
+static void decoy_5(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '5') return;
+  if ((buf[8] & 0x0f) != 0x0a) return;
+  if ((buf[9] & 0x0f) != 0x05) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D5 */
+  }
+  if (n > 6 && d[5] == 'S') {
+    volatile char sink = d[6];
+    (void)sink;
+  }
+}
+
+static void decoy_6(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '6') return;
+  if ((buf[8] % 7) != 3) return;
+
+  unsigned char n = (unsigned char)((buf[9] % 5) + 3);
+  if (n > len - 10) n = (unsigned char)(len - 10);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_D6 */
+  }
+  if (n > 6 && d[6] == 'T') {
+    volatile char sink = d[7];
+    (void)sink;
+  }
+}
+
+static void decoy_7(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '7') return;
+  if ((unsigned char)(buf[8] + buf[9]) != 0x70) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D7 */
+  }
+  if (n > 6 && d[0] == 'U') {
+    volatile char sink = d[1];
+    (void)sink;
+  }
+}
+
+static void decoy_8(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '8') return;
+  if (((unsigned char)buf[8] ^ (unsigned char)buf[9]) != 0x33) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D8 */
+  }
+  if (n > 6 && d[2] == 'V') {
+    volatile char sink = d[3];
+    (void)sink;
+  }
+}
+
+static void decoy_9(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'D' || buf[7] != '9') return;
+  if (buf[8] != buf[9]) return;
+
+  unsigned char n = (unsigned char)((buf[10] % 5) + 3);
+  if (n > len - 11) n = (unsigned char)(len - 11);
+
+  char d[8];
+  for (unsigned int i = 0; i < n; i++) {
+    d[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_D9 */
+  }
+  if (n > 6 && d[3] == 'W') {
+    volatile char sink = d[4];
+    (void)sink;
+  }
+}
+
 static void easy_0(const unsigned char *buf, size_t len) {
   if (len < 20) return;
   if (buf[6] != 'A' || buf[7] != '0') return;
@@ -202,6 +383,16 @@ int main(int argc, char **argv) {
   if (memcmp(buf, "MAGIC:", 6) != 0) return 0;
 
   noise_paths(buf, len);
+  decoy_0(buf, len);
+  decoy_1(buf, len);
+  decoy_2(buf, len);
+  decoy_3(buf, len);
+  decoy_4(buf, len);
+  decoy_5(buf, len);
+  decoy_6(buf, len);
+  decoy_7(buf, len);
+  decoy_8(buf, len);
+  decoy_9(buf, len);
   easy_0(buf, len);
   easy_1(buf, len);
   mid_0(buf, len);
