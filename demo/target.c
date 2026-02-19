@@ -38,142 +38,154 @@ static void noise_paths(const unsigned char *buf, size_t len) {
 }
 
 static void easy_0(const unsigned char *buf, size_t len) {
-  if (len < 14) return;
-  if (memcmp(buf, "EA0:", 4) != 0) return;
-  if ((buf[4] & 0x0f) != 0x0a) return;
+  if (len < 20) return;
+  if (buf[6] != 'A' || buf[7] != '0') return;
+  if ((buf[8] & 0x0f) != 0x0a) return;
 
-  unsigned char n = (unsigned char)((buf[5] % 6) + 7); /* 7..12 */
-  if (n > len - 6) n = (unsigned char)(len - 6);
+  unsigned char n = (unsigned char)((buf[9] % 6) + 7); /* 7..12 */
+  if (n > len - 10) n = (unsigned char)(len - 10);
 
   char s[8];
   for (unsigned int i = 0; i < n; i++) {
-    s[i] = (char)buf[6 + (i % (len - 6))]; /* TARGET_EA0 */
+    s[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_EA0 */
   }
   if (n > 8 && s[0] == 'a') crash_now("EA0");
+  if (n > 9 && s[1] == 'b') crash_now("EA0B");
 }
 
 static void easy_1(const unsigned char *buf, size_t len) {
-  if (len < 14) return;
-  if (memcmp(buf, "EA1:", 4) != 0) return;
-  if ((unsigned char)(buf[4] + buf[5]) != 0xb0) return;
+  if (len < 20) return;
+  if (buf[6] != 'A' || buf[7] != '1') return;
+  if ((unsigned char)(buf[8] + buf[9]) != 0xb0) return;
 
-  unsigned char n = (unsigned char)((buf[6] % 6) + 7);
-  if (n > len - 6) n = (unsigned char)(len - 6);
-
-  char s[8];
-  for (unsigned int i = 0; i < n; i++) {
-    s[i] = (char)buf[6 + (i % (len - 6))]; /* TARGET_EA1 */
-  }
-  if (n > 8 && s[1] == 'b') crash_now("EA1");
-}
-
-static void easy_2(const unsigned char *buf, size_t len) {
-  if (len < 14) return;
-  if (memcmp(buf, "EA2:", 4) != 0) return;
-  if ((unsigned char)(buf[4] ^ buf[5]) != 0x5a) return;
-
-  unsigned char n = (unsigned char)((buf[6] % 6) + 7);
-  if (n > len - 6) n = (unsigned char)(len - 6);
+  unsigned char n = (unsigned char)((buf[10] % 6) + 7);
+  if (n > len - 11) n = (unsigned char)(len - 11);
 
   char s[8];
   for (unsigned int i = 0; i < n; i++) {
-    s[i] = (char)buf[6 + (i % (len - 6))]; /* TARGET_EA2 */
+    s[i] = (char)buf[11 + (i % (len - 11))]; /* TARGET_EA1 */
   }
-  if (n > 8 && s[2] == 'c') crash_now("EA2");
+  if (n > 8 && s[1] == 'c') crash_now("EA1");
+  if (n > 9 && s[2] == 'd') crash_now("EA1D");
 }
 
 static void mid_0(const unsigned char *buf, size_t len) {
-  if (len < 20) return;
-  if (memcmp(buf, "MD0:", 4) != 0) return;
+  if (len < 24) return;
+  if (buf[6] != 'B' || buf[7] != '0') return;
 
   unsigned int sum = 0;
-  for (unsigned int i = 4; i < 8; i++) {
+  for (unsigned int i = 8; i < 12; i++) {
     sum += buf[i];
   }
   if ((sum & 0xff) != 0x50) return;
-  if ((buf[8] & 0x03) != 0x02) return;
+  if ((buf[12] & 0x03) != 0x02) return;
 
-  unsigned char n = (unsigned char)((buf[9] % 5) + 8); /* 8..12 */
-  if (n > len - 10) n = (unsigned char)(len - 10);
+  unsigned char n = (unsigned char)((buf[13] % 5) + 8); /* 8..12 */
+  if (n > len - 14) n = (unsigned char)(len - 14);
 
   char m[9];
   for (unsigned int i = 0; i < n; i++) {
-    m[i] = (char)buf[10 + (i % (len - 10))]; /* TARGET_MD0 */
+    m[i] = (char)buf[14 + (i % (len - 14))]; /* TARGET_MD0 */
   }
   if (n > 9 && m[0] == 'M' && m[1] == '0') crash_now("MD0");
+  if (n > 10 && m[2] == 'X') crash_now("MD0X");
 }
 
 static void mid_1(const unsigned char *buf, size_t len) {
-  if (len < 22) return;
-  if (memcmp(buf, "MD1:", 4) != 0) return;
+  if (len < 26) return;
+  if (buf[6] != 'B' || buf[7] != '1') return;
 
-  unsigned int h = tiny_hash(buf + 4, 6);
+  unsigned int h = tiny_hash(buf + 8, 6);
   if ((h & 0xff) != 0xa7) return;
-  if (buf[10] != (unsigned char)(buf[11] ^ 0x5a)) return;
+  if (buf[14] != (unsigned char)(buf[15] ^ 0x5a)) return;
+
+  unsigned char n = (unsigned char)((buf[16] % 5) + 8);
+  if (n > len - 17) n = (unsigned char)(len - 17);
+
+  char m[9];
+  for (unsigned int i = 0; i < n; i++) {
+    m[i] = (char)buf[17 + (i % (len - 17))]; /* TARGET_MD1 */
+  }
+  if (n > 9 && m[0] == '1' && m[1] == 'D') crash_now("MD1");
+  if (n > 10 && m[2] == 'Y') crash_now("MD1Y");
+}
+
+static void mid_2(const unsigned char *buf, size_t len) {
+  if (len < 26) return;
+  if (buf[6] != 'B' || buf[7] != '2') return;
+  if ((unsigned char)(buf[8] | buf[9]) != 0x7f) return;
+  if ((unsigned char)(buf[10] + buf[11]) != 0x90) return;
 
   unsigned char n = (unsigned char)((buf[12] % 5) + 8);
   if (n > len - 13) n = (unsigned char)(len - 13);
 
   char m[9];
   for (unsigned int i = 0; i < n; i++) {
-    m[i] = (char)buf[13 + (i % (len - 13))]; /* TARGET_MD1 */
-  }
-  if (n > 9 && m[0] == '1' && m[1] == 'D') crash_now("MD1");
-}
-
-static void mid_2(const unsigned char *buf, size_t len) {
-  if (len < 22) return;
-  if (memcmp(buf, "MD2:", 4) != 0) return;
-  if ((unsigned char)(buf[4] | buf[5]) != 0x7f) return;
-  if ((unsigned char)(buf[6] + buf[7]) != 0x90) return;
-
-  unsigned char n = (unsigned char)((buf[8] % 5) + 8);
-  if (n > len - 9) n = (unsigned char)(len - 9);
-
-  char m[9];
-  for (unsigned int i = 0; i < n; i++) {
-    m[i] = (char)buf[9 + (i % (len - 9))]; /* TARGET_MD2 */
+    m[i] = (char)buf[13 + (i % (len - 13))]; /* TARGET_MD2 */
   }
   if (n > 9 && m[0] == '2') crash_now("MD2");
+  if (n > 10 && m[2] == 'Z') crash_now("MD2Z");
 }
 
 static void hard_0(const unsigned char *buf, size_t len) {
-  if (len < 28) return;
-  if (memcmp(buf, "HD0:", 4) != 0) return;
-  if (buf[4] != 'X' || buf[5] != 'Y') return;
-  if (((buf[6] + buf[7]) & 0xff) != 0xc3) return;
+  if (len < 32) return;
+  if (buf[6] != 'C' || buf[7] != '0') return;
+  if (buf[8] != 'X' || buf[9] != 'Y') return;
+  if (((buf[10] + buf[11]) & 0xff) != 0xc3) return;
 
-  unsigned int h = tiny_hash(buf + 8, 8);
+  unsigned int h = tiny_hash(buf + 12, 8);
   if ((h % 97u) != 31u) return;
 
-  unsigned char n = (unsigned char)((buf[16] % 6) + 8); /* 8..13 */
-  if (n > len - 17) n = (unsigned char)(len - 17);
+  unsigned char n = (unsigned char)((buf[20] % 6) + 8); /* 8..13 */
+  if (n > len - 21) n = (unsigned char)(len - 21);
 
   char hbuf[8];
   for (unsigned int i = 0; i < n; i++) {
-    hbuf[i] = (char)buf[17 + (i % (len - 17))]; /* TARGET_HD0 */
+    hbuf[i] = (char)buf[21 + (i % (len - 21))]; /* TARGET_HD0 */
   }
   if (n > 9 && hbuf[0] == 'H' && hbuf[1] == '0') crash_now("HD0");
+  if (n > 10 && hbuf[2] == 'Q') crash_now("HD0Q");
 }
 
 static void hard_1(const unsigned char *buf, size_t len) {
-  if (len < 28) return;
-  if (memcmp(buf, "HD1:", 4) != 0) return;
-  if (buf[4] != 'Q') return;
-  if ((unsigned char)(buf[5] ^ buf[6]) != 0x3c) return;
-  if ((unsigned char)(buf[7] + buf[8]) != 0xaa) return;
+  if (len < 32) return;
+  if (buf[6] != 'C' || buf[7] != '1') return;
+  if (buf[8] != 'Q') return;
+  if ((unsigned char)(buf[9] ^ buf[10]) != 0x3c) return;
+  if ((unsigned char)(buf[11] + buf[12]) != 0xaa) return;
 
-  unsigned int h = tiny_hash(buf + 9, 7);
+  unsigned int h = tiny_hash(buf + 13, 7);
   if ((h & 0x1ff) != 0x155) return;
 
-  unsigned char n = (unsigned char)((buf[16] % 6) + 8);
-  if (n > len - 17) n = (unsigned char)(len - 17);
+  unsigned char n = (unsigned char)((buf[20] % 6) + 8);
+  if (n > len - 21) n = (unsigned char)(len - 21);
 
   char hbuf[8];
   for (unsigned int i = 0; i < n; i++) {
-    hbuf[i] = (char)buf[17 + (i % (len - 17))]; /* TARGET_HD1 */
+    hbuf[i] = (char)buf[21 + (i % (len - 21))]; /* TARGET_HD1 */
   }
   if (n > 9 && hbuf[0] == 'H' && hbuf[1] == '1') crash_now("HD1");
+  if (n > 10 && hbuf[3] == 'R') crash_now("HD1R");
+}
+
+static void hard_2(const unsigned char *buf, size_t len) {
+  if (len < 34) return;
+  if (buf[6] != 'C' || buf[7] != '2') return;
+  if ((unsigned char)(buf[8] + buf[9]) != 0x9a) return;
+  if ((unsigned char)(buf[10] | buf[11]) != 0x7e) return;
+
+  unsigned int h = tiny_hash(buf + 12, 10);
+  if ((h % 131u) != 17u) return;
+
+  unsigned char n = (unsigned char)((buf[22] % 6) + 8);
+  if (n > len - 23) n = (unsigned char)(len - 23);
+
+  char hbuf[8];
+  for (unsigned int i = 0; i < n; i++) {
+    hbuf[i] = (char)buf[23 + (i % (len - 23))]; /* TARGET_HD2 */
+  }
+  if (n > 9 && hbuf[0] == 'H' && hbuf[2] == '2') crash_now("HD2");
+  if (n > 10 && hbuf[4] == 'S') crash_now("HD2S");
 }
 
 int main(int argc, char **argv) {
@@ -182,21 +194,22 @@ int main(int argc, char **argv) {
   FILE *f = fopen(argv[1], "rb");
   if (!f) return 0;
 
-  unsigned char buf[2048];
+  unsigned char buf[4096];
   size_t len = fread(buf, 1, sizeof(buf), f);
   fclose(f);
 
-  if (len == 0) return 0;
+  if (len < 16) return 0;
+  if (memcmp(buf, "MAGIC:", 6) != 0) return 0;
 
   noise_paths(buf, len);
   easy_0(buf, len);
   easy_1(buf, len);
-  easy_2(buf, len);
   mid_0(buf, len);
   mid_1(buf, len);
   mid_2(buf, len);
   hard_0(buf, len);
   hard_1(buf, len);
+  hard_2(buf, len);
 
   return 0;
 }
