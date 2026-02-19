@@ -41,6 +41,56 @@ static void noise_paths(const unsigned char *buf, size_t len) {
   }
 }
 
+static void decoy_front(const unsigned char *buf, size_t len) {
+  if (len < 12) return;
+  if (buf[6] == 'D') {
+    volatile unsigned int sink = buf[6]; /* TARGET_DF0 */
+    (void)sink;
+  }
+  if ((buf[7] & 0x01u) == 0) {
+    volatile unsigned int sink = buf[7]; /* TARGET_DF1 */
+    (void)sink;
+  }
+  if (buf[8] == 'X' || buf[8] == 'Y') {
+    volatile unsigned int sink = buf[8]; /* TARGET_DF2 */
+    (void)sink;
+  }
+  if ((unsigned char)(buf[9] ^ buf[10]) == 0x5a) {
+    volatile unsigned int sink = buf[9]; /* TARGET_DF3 */
+    (void)sink;
+  }
+  if ((buf[11] & 0x0fu) == 0x0a) {
+    volatile unsigned int sink = buf[11]; /* TARGET_DF4 */
+    (void)sink;
+  }
+}
+
+static void decoy_mix(const unsigned char *buf, size_t len) {
+  if (len < 16) return;
+  switch (buf[12] & 0x03u) {
+    case 0: {
+      volatile unsigned int sink = buf[12]; /* TARGET_DF5 */
+      (void)sink;
+      break;
+    }
+    case 1: {
+      volatile unsigned int sink = buf[13]; /* TARGET_DF6 */
+      (void)sink;
+      break;
+    }
+    case 2: {
+      volatile unsigned int sink = buf[14]; /* TARGET_DF7 */
+      (void)sink;
+      break;
+    }
+    default: {
+      volatile unsigned int sink = buf[15]; /* TARGET_DF8 */
+      (void)sink;
+      break;
+    }
+  }
+}
+
 static void decoy_spin(const unsigned char *buf, size_t len, unsigned int rounds) {
   if (len == 0) return;
   unsigned int acc = 0x811c9dc5u;
@@ -62,6 +112,10 @@ static void decoy_0(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[9] ^ buf[10]) != 0x55) return;
 
   decoy_spin(buf + 9, len - 9, 900u + (buf[11] & 0x3fu));
+  if ((buf[12] & 0x02u) != 0) {
+    volatile unsigned int sink2 = buf[12]; /* TARGET_D0B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 12, 6); /* TARGET_D0 */
   (void)sink;
 }
@@ -73,6 +127,10 @@ static void decoy_1(const unsigned char *buf, size_t len) {
   if ((buf[10] & 0x0f) != 0x06) return;
 
   decoy_spin(buf + 10, len - 10, 950u + (buf[11] & 0x7fu));
+  if ((buf[12] & 0x04u) != 0) {
+    volatile unsigned int sink2 = buf[12]; /* TARGET_D1B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 12, 5); /* TARGET_D1 */
   (void)sink;
 }
@@ -84,6 +142,10 @@ static void decoy_2(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[10] ^ buf[11]) != 0x33) return;
 
   decoy_spin(buf + 10, len - 10, 1000u + (buf[12] & 0x7fu));
+  if ((buf[13] & 0x01u) != 0) {
+    volatile unsigned int sink2 = buf[13]; /* TARGET_D2B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 13, 6); /* TARGET_D2 */
   (void)sink;
 }
@@ -95,6 +157,10 @@ static void decoy_3(const unsigned char *buf, size_t len) {
   if (buf[9] != buf[10]) return;
 
   decoy_spin(buf + 9, len - 9, 1050u + (buf[11] & 0x3fu));
+  if ((buf[12] & 0x08u) != 0) {
+    volatile unsigned int sink2 = buf[12]; /* TARGET_D3B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 12, 7); /* TARGET_D3 */
   (void)sink;
 }
@@ -106,6 +172,10 @@ static void decoy_4(const unsigned char *buf, size_t len) {
   if ((buf[11] & 0xf0) != 0xa0) return;
 
   decoy_spin(buf + 10, len - 10, 1100u + (buf[12] & 0x3fu));
+  if ((buf[13] & 0x02u) != 0) {
+    volatile unsigned int sink2 = buf[13]; /* TARGET_D4B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 13, 5); /* TARGET_D4 */
   (void)sink;
 }
@@ -117,6 +187,10 @@ static void decoy_5(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[10] + buf[11]) != 0xb0) return;
 
   decoy_spin(buf + 10, len - 10, 1200u + (buf[12] & 0x3fu));
+  if ((buf[13] & 0x10u) != 0) {
+    volatile unsigned int sink2 = buf[13]; /* TARGET_D5B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 13, 6); /* TARGET_D5 */
   (void)sink;
 }
@@ -128,6 +202,10 @@ static void decoy_6(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[10] | buf[11]) != 0x7e) return;
 
   decoy_spin(buf + 10, len - 10, 1250u + (buf[12] & 0x3fu));
+  if ((buf[13] & 0x20u) != 0) {
+    volatile unsigned int sink2 = buf[13]; /* TARGET_D6B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 13, 6); /* TARGET_D6 */
   (void)sink;
 }
@@ -139,6 +217,10 @@ static void decoy_7(const unsigned char *buf, size_t len) {
   if ((unsigned char)(buf[10] ^ buf[11]) != 0x6a) return;
 
   decoy_spin(buf + 10, len - 10, 1300u + (buf[12] & 0x3fu));
+  if ((buf[13] & 0x01u) != 0) {
+    volatile unsigned int sink2 = buf[13]; /* TARGET_D7B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 13, 7); /* TARGET_D7 */
   (void)sink;
 }
@@ -150,6 +232,10 @@ static void decoy_8(const unsigned char *buf, size_t len) {
   if ((buf[9] & 0x07) != 0x03) return;
 
   decoy_spin(buf + 8, len - 8, 1350u + (buf[10] & 0x3fu));
+  if ((buf[11] & 0x04u) != 0) {
+    volatile unsigned int sink2 = buf[11]; /* TARGET_D8B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 11, 6); /* TARGET_D8 */
   (void)sink;
 }
@@ -161,8 +247,72 @@ static void decoy_9(const unsigned char *buf, size_t len) {
   if ((buf[10] & 0x0f) != 0x0d) return;
 
   decoy_spin(buf + 9, len - 9, 1400u + (buf[11] & 0x3fu));
+  if ((buf[12] & 0x08u) != 0) {
+    volatile unsigned int sink2 = buf[12]; /* TARGET_D9B */
+    (void)sink2;
+  }
   volatile unsigned int sink = tiny_hash(buf + 12, 6); /* TARGET_D9 */
   (void)sink;
+}
+
+static void decoy_10(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'E' || buf[7] != '0') return;
+  if ((unsigned char)(buf[8] ^ buf[9]) != 0x2a) return;
+
+  if ((buf[10] & 0x01u) == 0) {
+    volatile unsigned int sink = buf[10]; /* TARGET_D10 */
+    (void)sink;
+  }
+  if ((buf[11] & 0x08u) != 0) {
+    volatile unsigned int sink = buf[11]; /* TARGET_D10B */
+    (void)sink;
+  }
+}
+
+static void decoy_11(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'E' || buf[7] != '1') return;
+  if ((unsigned char)(buf[8] + buf[9]) != 0x7f) return;
+
+  if ((buf[10] & 0x02u) != 0) {
+    volatile unsigned int sink = buf[10]; /* TARGET_D11 */
+    (void)sink;
+  }
+  if ((buf[11] & 0x04u) != 0) {
+    volatile unsigned int sink = buf[11]; /* TARGET_D11B */
+    (void)sink;
+  }
+}
+
+static void decoy_12(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'E' || buf[7] != '2') return;
+  if ((unsigned char)(buf[8] | buf[9]) != 0x7e) return;
+
+  if ((buf[10] & 0x10u) != 0) {
+    volatile unsigned int sink = buf[10]; /* TARGET_D12 */
+    (void)sink;
+  }
+  if ((buf[11] & 0x20u) != 0) {
+    volatile unsigned int sink = buf[11]; /* TARGET_D12B */
+    (void)sink;
+  }
+}
+
+static void decoy_13(const unsigned char *buf, size_t len) {
+  if (len < 20) return;
+  if (buf[6] != 'E' || buf[7] != '3') return;
+  if ((unsigned char)(buf[8] + buf[9] + buf[10]) != 0x90) return;
+
+  if ((buf[11] & 0x01u) != 0) {
+    volatile unsigned int sink = buf[11]; /* TARGET_D13 */
+    (void)sink;
+  }
+  if ((buf[12] & 0x02u) != 0) {
+    volatile unsigned int sink = buf[12]; /* TARGET_D13B */
+    (void)sink;
+  }
 }
 
 static void real_0(const unsigned char *buf, size_t len) {
@@ -268,7 +418,26 @@ int main(int argc, char **argv) {
   if (len < 16) return 0;
   if (memcmp(buf, "MAGIC:", 6) != 0) return 0;
 
+  if (len > 12 && buf[6] == 'D') {
+    volatile unsigned int sink = buf[6]; /* TARGET_DM0 */
+    (void)sink;
+  }
+  if (len > 14 && (buf[7] & 0x01u) == 0) {
+    volatile unsigned int sink = buf[7]; /* TARGET_DM1 */
+    (void)sink;
+  }
+  if (len > 16 && (unsigned char)(buf[8] ^ buf[9]) == 0x5a) {
+    volatile unsigned int sink = buf[8]; /* TARGET_DM2 */
+    (void)sink;
+  }
+  if (len > 18 && (buf[10] & 0x0fu) == 0x0a) {
+    volatile unsigned int sink = buf[10]; /* TARGET_DM3 */
+    (void)sink;
+  }
+
   noise_paths(buf, len);
+  decoy_front(buf, len);
+  decoy_mix(buf, len);
   decoy_0(buf, len);
   decoy_1(buf, len);
   decoy_2(buf, len);
@@ -279,6 +448,10 @@ int main(int argc, char **argv) {
   decoy_7(buf, len);
   decoy_8(buf, len);
   decoy_9(buf, len);
+  decoy_10(buf, len);
+  decoy_11(buf, len);
+  decoy_12(buf, len);
+  decoy_13(buf, len);
   real_0(buf, len);
   real_1(buf, len);
   real_2(buf, len);
