@@ -36,6 +36,7 @@
 #include <fcntl.h>
 
 #include "llvm/ADT/Statistic.h"
+#include "llvm/ADT/StringRef.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/LegacyPassManager.h"
 #include "llvm/IR/Module.h"
@@ -92,11 +93,9 @@ static std::map<std::string, int> read_targets(const std::string &filename) {
     if (!(stream >> target)) continue;
     int weight = 100;
     if (stream >> weight_text) {
-      size_t consumed = 0;
-      long long parsed = 0;
-      try { parsed = std::stoll(weight_text, &consumed); }
-      catch (const std::exception &) { FATAL("Invalid target weight on line %u", row); }
-      if (consumed != weight_text.size() || parsed <= 0 || parsed > INT_MAX || (stream >> extra))
+      unsigned long long parsed = 0;
+      if (StringRef(weight_text).getAsInteger(10, parsed) ||
+          parsed == 0 || parsed > INT_MAX || (stream >> extra))
         FATAL("Invalid target weight on line %u", row);
       weight = static_cast<int>(parsed);
     }
@@ -106,11 +105,9 @@ static std::map<std::string, int> read_targets(const std::string &filename) {
     if (colon == std::string::npos || colon == 0 || colon + 1 == target.size())
       FATAL("Expected file:line target on line %u", row);
     std::string location = target.substr(colon + 1);
-    size_t consumed = 0;
-    unsigned long source_line = 0;
-    try { source_line = std::stoul(location, &consumed); }
-    catch (const std::exception &) { FATAL("Invalid source line on line %u", row); }
-    if (!source_line || source_line > INT_MAX || consumed != location.size() ||
+    unsigned long long source_line = 0;
+    if (StringRef(location).getAsInteger(10, source_line) ||
+        !source_line || source_line > INT_MAX ||
         std::to_string(source_line) != location)
       FATAL("Invalid source line on line %u", row);
     if (!result.emplace(target, weight).second) FATAL("Duplicate target %s", target.c_str());
