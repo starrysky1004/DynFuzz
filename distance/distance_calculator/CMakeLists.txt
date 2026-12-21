@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.4.3)
+cmake_minimum_required(VERSION 3.16)
 project(distance_calculator)
 
 if (NOT CMAKE_BUILD_TYPE)
@@ -11,7 +11,7 @@ set(CMAKE_CXX_FLAGS_DEBUG "-g")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -march=native")
 
 
-find_package(Boost
+find_package(Boost CONFIG
     REQUIRED
     COMPONENTS program_options graph regex
     )

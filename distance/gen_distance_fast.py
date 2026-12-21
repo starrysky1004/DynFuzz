@@ -256,8 +256,8 @@ def done(args):
 ----------[DONE]----------
 
 Now, you may wish to compile your sources with
-CC=\"{PROJ_ROOT}/instrument/aflgo-clang\"
-CXX=\"{PROJ_ROOT}/instrument/aflgo-clang++\"
+CC=\"{PROJ_ROOT}/instrument/dynfuzz-clang\"
+CXX=\"{PROJ_ROOT}/instrument/dynfuzz-clang++\"
 CFLAGS=\"$CFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\"
 CXXFLAGS=\"$CXXFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\"
 

@@ -1,9 +1,9 @@
-aflgo-clang
-aflgo-clang++
+dynfuzz-clang
+dynfuzz-clang++
 afl-clang-fast
 afl-clang-fast++
-aflgo-pass.so
-aflgo-runtime-32.o
-aflgo-runtime-64.o
-aflgo-runtime.o
+dynfuzz-pass.so
+dynfuzz-runtime-32.o
+dynfuzz-runtime-64.o
+dynfuzz-runtime.o
 llvm_tools

@@ -26,25 +26,25 @@
 
 #include "types.h"
 
-// AFLGo shared memory layout (used by runtime and instrumentation)
+// DynFuzz shared memory layout (used by runtime and instrumentation)
 #define MAX_TARGETS 1000
 
 #if (defined (__x86_64__) || defined (__arm64__) || defined (__aarch64__))
-#define AFLGO_TARGET_ENTRY_SIZE 16
-#define AFLGO_DISTANCE_COUNT_OFFSET (MAP_SIZE + 8)
+#define DYNFUZZ_TARGET_ENTRY_SIZE 16
+#define DYNFUZZ_DISTANCE_COUNT_OFFSET (MAP_SIZE + 8)
 #else
-#define AFLGO_TARGET_ENTRY_SIZE 8
-#define AFLGO_DISTANCE_COUNT_OFFSET (MAP_SIZE + 4)
+#define DYNFUZZ_TARGET_ENTRY_SIZE 8
+#define DYNFUZZ_DISTANCE_COUNT_OFFSET (MAP_SIZE + 4)
 #endif
 
-#define AFLGO_DISTANCE_OFFSET MAP_SIZE
-#define AFLGO_TARGET_DIST_OFFSET (MAP_SIZE + 16)
-#define AFLGO_TARGET_HIT_OFFSET (AFLGO_TARGET_DIST_OFFSET + (MAX_TARGETS * AFLGO_TARGET_ENTRY_SIZE))
-#define AFLGO_TARGET_HIT_SIZE MAX_TARGETS
+#define DYNFUZZ_DISTANCE_OFFSET MAP_SIZE
+#define DYNFUZZ_TARGET_DIST_OFFSET (MAP_SIZE + 16)
+#define DYNFUZZ_TARGET_HIT_OFFSET (DYNFUZZ_TARGET_DIST_OFFSET + (MAX_TARGETS * DYNFUZZ_TARGET_ENTRY_SIZE))
+#define DYNFUZZ_TARGET_HIT_SIZE MAX_TARGETS
 
-#define AFLGO_SHM_SIZE (AFLGO_TARGET_HIT_OFFSET + AFLGO_TARGET_HIT_SIZE)
+#define DYNFUZZ_SHM_SIZE (DYNFUZZ_TARGET_HIT_OFFSET + DYNFUZZ_TARGET_HIT_SIZE)
 
-#if AFLGO_IMPL
+#if DYNFUZZ_IMPL
 
 #define MAX_FACTOR 32
 
@@ -85,12 +85,12 @@ struct dynamic_weight_state {
   u32 success_count;      // α: successful executions (new coverage)
   u32 failure_count;      // β: failed executions (no new coverage)
   u8 has_triggered;       // Whether target has been triggered (crash)
-  
+
   // Efficiency (EMA)
   u32 recent_executions;  // Recent execution count
   u32 recent_discoveries; // Recent new coverage count
   double efficiency_rate; // η_t
-  
+
   // Distance trend
   double distance_history[DISTANCE_HISTORY_SIZE];
   u32 distance_history_pos;
@@ -98,19 +98,19 @@ struct dynamic_weight_state {
   double initial_distance;  // d_0
   double prev_distance;     // d_{t-100}
   double last_avg_distance; // Latest average distance
-  
+
   // Computed factors
   double success_factor;    // S(t)
   double efficiency_factor; // E(t)
   double distance_factor;   // D(t)
   double dynamic_weight;    // W_dynamic(t)
-  
+
   // Target info
   char target_loc[256];     // Target location string
   u32 static_weight;        // W_static (from BBtargets.txt)
 };
 
-#endif // AFLGO_IMPL
+#endif // DYNFUZZ_IMPL
 
 /* Version string: */
 
@@ -187,7 +187,7 @@ struct dynamic_weight_state {
 #define HAVOC_MIN           16
 
 /* Maximum stacking for havoc-stage tweaks. The actual value is calculated
-   like this: 
+   like this:
 
    n = random between 1 and HAVOC_STACK_POW2
    stacking = 2^n

@@ -1,5 +1,5 @@
 #
-# aflgo - LLVM instrumentation
+# dynfuzz - LLVM instrumentation
 # ----------------------------
 #
 # Copyright 2015, 2016 Google LLC All rights reserved.
@@ -16,15 +16,15 @@ VERSION     = $(shell grep '^\#define VERSION ' ../afl-2.57b/config.h | cut -d '
 LLVM_CONFIG ?= llvm-config
 
 CFLAGS      ?= -O3 -funroll-loops
-CFLAGS      += -Wall -D_FORTIFY_SOURCE=2 -g -Wno-pointer-sign -DVERSION=\"$(VERSION)\" 
+CFLAGS      += -Wall -D_FORTIFY_SOURCE=2 -g -Wno-pointer-sign -DVERSION=\"$(VERSION)\"
 
 CXXFLAGS    ?= -O3 -funroll-loops
 CXXFLAGS    += -Wall -D_FORTIFY_SOURCE=2 -g -Wno-pointer-sign \
                -DVERSION=\"$(VERSION)\" -Wno-variadic-macros
 
-ifdef AFLGO_TRACING
-  CFLAGS    += -DAFLGO_TRACING=1
-  CXXFLAGS  += -DAFLGO_TRACING=1
+ifdef DYNFUZZ_TRACING
+  CFLAGS    += -DDYNFUZZ_TRACING=1
+  CXXFLAGS  += -DDYNFUZZ_TRACING=1
 endif
 
 # Mark nodelete to work around unload bug in upstream LLVM 5.0+
@@ -46,7 +46,7 @@ ifeq "$(origin CC)" "default"
   CXX        = clang++
 endif
 
-PROGS = aflgo-clang aflgo-pass.so aflgo-runtime.o aflgo-runtime-32.o aflgo-runtime-64.o
+PROGS = dynfuzz-clang dynfuzz-pass.so dynfuzz-runtime.o dynfuzz-runtime-32.o dynfuzz-runtime-64.o
 
 all: test_deps $(PROGS) test_build all_done
 
@@ -59,29 +59,29 @@ test_deps:
 	@test -f ../afl-2.57b/afl-showmap || ( echo "[-] Oops, can't find '../afl-2.57b/afl-showmap'. Be sure to compile AFL first."; exit 1 )
 	@echo "[+] All set and ready to build."
 
-aflgo-clang: aflgo-clang.c | test_deps
+dynfuzz-clang: dynfuzz-clang.c | test_deps
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
-	ln -sf aflgo-clang    aflgo-clang++
-	ln -sf aflgo-clang    afl-clang-fast
+	ln -sf dynfuzz-clang    dynfuzz-clang++
+	ln -sf dynfuzz-clang    afl-clang-fast
 	ln -sf afl-clang-fast afl-clang-fast++
 
-aflgo-pass.so: aflgo-pass.so.cc | test_deps
+dynfuzz-pass.so: dynfuzz-pass.so.cc | test_deps
 	$(CXX) $(CLANG_CFL) -shared $< -o $@ $(CLANG_LFL)
 
-aflgo-runtime.o: aflgo-runtime.o.c | test_deps
+dynfuzz-runtime.o: dynfuzz-runtime.o.c | test_deps
 	$(CC) $(CFLAGS) -fPIC -c $< -o $@
 
-aflgo-runtime-32.o: aflgo-runtime.o.c | test_deps
-	@printf "[*] Building 32-bit variant of aflgo runtime (-m32)... "
+dynfuzz-runtime-32.o: dynfuzz-runtime.o.c | test_deps
+	@printf "[*] Building 32-bit variant of dynfuzz runtime (-m32)... "
 	@$(CC) $(CFLAGS) -m32 -fPIC -c $< -o $@ 2>/dev/null; if [ "$$?" = "0" ]; then echo "success!"; else echo "failed (that's fine)"; fi
 
-aflgo-runtime-64.o: aflgo-runtime.o.c | test_deps
-	@printf "[*] Building 64-bit variant of aflgo runtime (-m64)... "
+dynfuzz-runtime-64.o: dynfuzz-runtime.o.c | test_deps
+	@printf "[*] Building 64-bit variant of dynfuzz runtime (-m64)... "
 	@$(CC) $(CFLAGS) -m64 -fPIC -c $< -o $@ 2>/dev/null; if [ "$$?" = "0" ]; then echo "success!"; else echo "failed (that's fine)"; fi
 
 test_build: $(PROGS)
 	@echo "[*] Testing the CC wrapper and instrumentation output..."
-	unset AFL_USE_ASAN AFL_USE_MSAN AFL_INST_RATIO; AFL_QUIET=1 AFL_CC=$(CC) ./aflgo-clang $(CFLAGS) ./test-instr.c -o test-instr $(LDFLAGS)
+	unset AFL_USE_ASAN AFL_USE_MSAN AFL_INST_RATIO; AFL_QUIET=1 AFL_CC=$(CC) ./dynfuzz-clang $(CFLAGS) ./test-instr.c -o test-instr $(LDFLAGS)
 # Use /dev/null to avoid problems with optimization messing up expected
 # branches. See https://github.com/google/AFL/issues/30.
 	../afl-2.57b/afl-showmap -m none -q -o .test-instr0 ./test-instr < /dev/null
@@ -91,10 +91,10 @@ test_build: $(PROGS)
 	@echo "[+] All right, the instrumentation seems to be working!"
 
 all_done: test_build
-	@echo "[+] All done! You can now use 'aflgo-clang' to compile programs."
+	@echo "[+] All done! You can now use 'dynfuzz-clang' to compile programs."
 
 .NOTPARALLEL: clean
 
 clean:
-	rm -f *.o *.so *~ a.out core core.[1-9][0-9]* test-instr .test-instr0 .test-instr1 
-	rm -f $(PROGS) aflgo-clang++ afl-clang-fast afl-clang-fast++
+	rm -f *.o *.so *~ a.out core core.[1-9][0-9]* test-instr .test-instr0 .test-instr1
+	rm -f $(PROGS) dynfuzz-clang++ afl-clang-fast afl-clang-fast++

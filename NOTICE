@@ -1,0 +1,16 @@
+DynFuzz
+
+DynFuzz extends AFLGo's directed greybox fuzzing implementation, which in turn
+extends American Fuzzy Lop (AFL). Upstream copyright notices and the Apache
+License, Version 2.0 are retained in the relevant source files and LICENSE.
+
+AFL: https://github.com/google/AFL
+AFLGo: https://github.com/aflgo/aflgo
+
+The DynFuzz-specific modifications include weighted target metadata,
+target-specific instrumentation, runtime feedback accounting, and adaptive
+seed-energy scheduling. Names of modified tools have been changed to DynFuzz.
+
+Bundled AFL components retain their original author and copyright notices.
+Some upstream utilities and test data contain their own notices; those notices
+remain applicable. This notice does not replace any such terms.

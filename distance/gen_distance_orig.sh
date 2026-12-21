@@ -8,7 +8,7 @@ fi
 
 BINARIES=$(readlink -e $1)
 TMPDIR=$(readlink -e $2)
-AFLGO="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../" && pwd )"
+DYNFUZZ="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../" && pwd )"
 fuzzer=""
 if [ $# -eq 3 ]; then
   fuzzer=$(find $BINARIES -maxdepth 1 -name "$3.0.0.*.bc" | rev | cut -d. -f5- | rev)
@@ -27,15 +27,15 @@ if ! [ -d "$BINARIES" ]; then echo "No directory: $BINARIES."; exit 1; fi
 if [ -z "$TMPDIR" ]; then echo "Couldn't find temporary directory ($3)."; exit 1; fi
 
 binaries=$(find $BINARIES -maxdepth 1 -name "*.0.0.*.bc" | rev | cut -d. -f5- | rev)
-if [ -z "$binaries" ]; then echo "Couldn't find any binaries in folder $BINARIES."; exit; fi
+if [ -z "$binaries" ]; then echo "Couldn't find any binaries in folder $BINARIES."; exit 1; fi
 
 if [ -z "$(which python3 2>/dev/null)" ] && [ -z "$(which python 2>/dev/null)" ]; then
   echo "Please install Python"
   exit 1
 fi
 
-DIST_BIN="$AFLGO/distance/distance_calculator/distance.bin"
-DIST_PY="$AFLGO/distance/distance_calculator/distance.py"
+DIST_BIN="$DYNFUZZ/distance/distance_calculator/distance.bin"
+DIST_PY="$DYNFUZZ/distance/distance_calculator/distance.py"
 if [ -x "$DIST_BIN" ]; then
   DIST_CMD="$DIST_BIN"
 elif [ -n "$(which python3 2>/dev/null)" ]; then
@@ -76,9 +76,10 @@ if [ $RESUME -le $STEP ]; then
 
       echo "($STEP) Constructing CG for $binary.."
       prefix="$TMPDIR/dot-files/$(basename $binary)"
-      while ! opt -dot-callgraph $binary.0.0.*.bc -callgraph-dot-filename-prefix $prefix >/dev/null 2> $TMPDIR/step${STEP}.log ; do
-        echo -e "\e[93;1m[!]\e[0m Could not generate call graph. Repeating.."
-      done
+      if ! opt -dot-callgraph $binary.0.0.*.bc -callgraph-dot-filename-prefix $prefix >/dev/null 2> $TMPDIR/step${STEP}.log ; then
+        echo -e "\e[93;1m[!]\e[0m Could not generate call graph. See step log."
+        exit 1
+      fi
 
       #Remove repeated lines and rename
       awk '!a[$0]++' $(basename $binary).callgraph.dot > callgraph.$(basename $binary).dot
@@ -86,16 +87,17 @@ if [ $RESUME -le $STEP ]; then
     done
 
     #Integrate several call graphs into one
-    $AFLGO/distance/distance_calculator/merge_callgraphs.py -o callgraph.dot $(ls callgraph.*)
+    $DYNFUZZ/distance/distance_calculator/merge_callgraphs.py -o callgraph.dot $(ls callgraph.*)
     echo "($STEP) Integrating several call graphs into one."
 
   else
 
     echo "($STEP) Constructing CG for $fuzzer.."
     prefix="$TMPDIR/dot-files/$(basename $fuzzer)"
-    while ! opt -dot-callgraph $fuzzer.0.0.*.bc -callgraph-dot-filename-prefix $prefix >/dev/null 2> $TMPDIR/step${STEP}.log ; do
-      echo -e "\e[93;1m[!]\e[0m Could not generate call graph. Repeating.."
-    done
+    if ! opt -dot-callgraph $fuzzer.0.0.*.bc -callgraph-dot-filename-prefix $prefix >/dev/null 2> $TMPDIR/step${STEP}.log ; then
+      echo -e "\e[93;1m[!]\e[0m Could not generate call graph. See step log."
+      exit 1
+    fi
 
     #Remove repeated lines and rename
     awk '!a[$0]++' $(basename $fuzzer).callgraph.dot > callgraph.dot
@@ -156,8 +158,8 @@ echo ""
 echo "----------[DONE]----------"
 echo ""
 echo "Now, you may wish to compile your sources with "
-echo "CC=\"$AFLGO/instrument/aflgo-clang\""
-echo "CXX=\"$AFLGO/instrument/aflgo-clang++\""
+echo "CC=\"$DYNFUZZ/instrument/dynfuzz-clang\""
+echo "CXX=\"$DYNFUZZ/instrument/dynfuzz-clang++\""
 echo "CFLAGS=\"\$CFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\""
 echo "CXXFLAGS=\"\$CXXFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\""
 echo ""

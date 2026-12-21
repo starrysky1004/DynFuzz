@@ -178,12 +178,12 @@ static void setup_shm(void) {
 
   u8* shm_str;
 
-#if AFLGO_IMPL
-  // Allocate extra space for AFLGo distance + per-target stats
-  shm_id = shmget(IPC_PRIVATE, AFLGO_SHM_SIZE, IPC_CREAT | IPC_EXCL | 0600);
+#if DYNFUZZ_IMPL
+  // Allocate extra space for DynFuzz distance + per-target stats
+  shm_id = shmget(IPC_PRIVATE, DYNFUZZ_SHM_SIZE, IPC_CREAT | IPC_EXCL | 0600);
 #else
   shm_id = shmget(IPC_PRIVATE, MAP_SIZE, IPC_CREAT | IPC_EXCL | 0600);
-#endif // AFLGO_IMPL
+#endif // DYNFUZZ_IMPL
 
   if (shm_id < 0) PFATAL("shmget() failed");
 
@@ -196,7 +196,7 @@ static void setup_shm(void) {
   ck_free(shm_str);
 
   trace_bits = shmat(shm_id, NULL, 0);
-  
+
   if (trace_bits == (void *)-1) PFATAL("shmat() failed");
 
 }
@@ -405,7 +405,7 @@ static u8 run_target(char** argv, u8* mem, u32 len, u8 first_run) {
   if (first_run) orig_cksum = cksum;
 
   if (orig_cksum == cksum) return 1;
-  
+
   missed_paths++;
   return 0;
 
@@ -459,7 +459,7 @@ static void minimize(char** argv) {
 
       memcpy(tmp_buf, in_data, in_len);
       memset(tmp_buf + set_pos, '0', use_len);
-  
+
       res = run_target(argv, tmp_buf, in_len, 0);
 
       if (res) {
@@ -589,7 +589,7 @@ next_del_blksize:
     memcpy(tmp_buf, in_data, in_len);
 
     for (r = 0; r < in_len; r++)
-      if (tmp_buf[r] == i) tmp_buf[r] = '0'; 
+      if (tmp_buf[r] == i) tmp_buf[r] = '0';
 
     res = run_target(argv, tmp_buf, in_len, 0);
 
@@ -989,11 +989,11 @@ int main(int argc, char** argv) {
 
   doc_path = access(DOC_PATH, F_OK) ? "docs" : DOC_PATH;
 
-#if AFLGO_IMPL
-  SAYF(cCYA "aflgo (yeah!) " cBRI VERSION cRST "\n");
+#if DYNFUZZ_IMPL
+  SAYF(cCYA "dynfuzz (yeah!) " cBRI VERSION cRST "\n");
 #else
   SAYF(cCYA "afl-tmin " cBRI VERSION cRST " by <lcamtuf@google.com>\n");
-#endif // AFLGO_IMPL
+#endif // DYNFUZZ_IMPL
 
   while ((opt = getopt(argc,argv,"+i:o:f:m:t:B:xeQ")) > 0)
 
@@ -1144,7 +1144,7 @@ int main(int argc, char** argv) {
 
   if (!crash_mode) {
 
-     OKF("Program terminates normally, minimizing in " 
+     OKF("Program terminates normally, minimizing in "
          cCYA "instrumented" cRST " mode.");
 
      if (!anything_set()) FATAL("No instrumentation detected.");

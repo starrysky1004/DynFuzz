@@ -161,7 +161,7 @@ void distance(
                 if (weight_it != bb_weights.end()) {
                     weight = weight_it->second;
                 }
-                
+
                 unsigned ii = 0;
                 for (auto t : find_nodes(G, bb_d_entry.first)) {
                     auto shortest = distances[t];           // shortest distance from n to t
@@ -215,9 +215,9 @@ std::vector<target_node_info> cg_calculation(
         // Parse "function_name weight" format
         std::vector<std::string> parts;
         bo::algorithm::split(parts, line, bo::is_any_of(" \t"));
-        
+
         if (parts.empty()) continue;
-        
+
         std::string func_name = parts[0];
         int weight = 100;  // default weight
         if (parts.size() >= 2) {
@@ -227,7 +227,7 @@ std::vector<target_node_info> cg_calculation(
                 weight = 100;
             }
         }
-        
+
         for (auto t : find_nodes(G, func_name)) {
             targets.push_back({t, weight, target_idx});
             cout << "Added target " << func_name << " with weight " << weight << "\n";
@@ -290,9 +290,9 @@ std::vector<target_node_info> cfg_calculation(
         // Parse "file:line weight" format
         std::vector<std::string> parts;
         bo::algorithm::split(parts, line, bo::is_any_of(" \t"));
-        
+
         if (parts.empty()) continue;
-        
+
         std::string target_loc = parts[0];
         int weight = 100;  // default weight
         if (parts.size() >= 2) {
@@ -302,7 +302,7 @@ std::vector<target_node_info> cfg_calculation(
                 weight = 100;
             }
         }
-        
+
         size_t found = target_loc.find_last_of('/');
         if (found != std::string::npos)
             target_loc = target_loc.substr(found+1);
@@ -329,7 +329,7 @@ std::ifstream open_file(const std::string &filename) {
 int main(int argc, char *argv[]) {
     po::variables_map vm;
     try {
-        po::options_description desc("AFLGo distance calculator Port");
+        po::options_description desc("DynFuzz distance calculator Port");
         desc.add_options()
                 ("help,h", "produce help message")
                 ("dot,d", po::value<std::string>()->required(), "Path to dot-file representing the "
@@ -411,8 +411,7 @@ int main(int argc, char *argv[]) {
                                   cfg_targets);
     }
 
-    cout << "Calculating dynamic weighted distance..\n";
-    cout << "Formula: W_dynamic = W_static * S(t) * E(t) * D(t)\n";
+    cout << "Calculating static weighted distance..\n";
     std::ofstream outstream(vm["out"].as<std::string>());
     for (std::string line; getline(names, line); ) {
         bo::trim(line);

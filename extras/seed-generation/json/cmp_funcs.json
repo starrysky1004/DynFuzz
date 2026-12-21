@@ -1,0 +1,18 @@
+{
+  "compare_functions": [
+    "strcmp",
+    "strncmp",
+    "strcasecmp",
+    "strncasecmp",
+    "memcmp",
+    "bcmp",
+    "wcscmp",
+    "wcsncmp",
+    "wcscasecmp",
+    "wmemcmp",
+    "strcoll",
+    "wcscoll",
+    "timingsafe_bcmp",
+    "timingsafe_memcmp"
+  ]
+}

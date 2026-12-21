@@ -1,0 +1,89 @@
+# DynFuzz
+
+DynFuzz is a multi-target directed greybox fuzzer built on [American Fuzzy Lop (AFL)](https://lcamtuf.coredump.cx/afl/) and the directed-fuzzing infrastructure of [AFLGo](https://github.com/aflgo/aflgo). It combines weighted compile-time distances with target-specific execution feedback and adaptive seed-energy scheduling.
+
+The project preserves upstream copyright and license notices. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+
+## What it provides
+
+- Source-location targets with optional positive integer priorities.
+- LLVM instrumentation for edge coverage, aggregate distance, per-target distance observations, and target-location hit flags.
+- Weighted call-graph and CFG-anchor distance calculation.
+- Runtime success, efficiency, and distance-progress feedback, with reduced energy for triggered, low-priority, or stalled targets.
+- AFL-compatible input/output conventions and a `dynfuzz` executable.
+
+This is a research prototype. A target-location hit or nearest-target crash association is not proof of a particular vulnerability. Report confirmed faults separately from fuzzer crash counters. This repository does not claim statistically established superiority over other fuzzers.
+
+## Supported environment
+
+The build targets Linux x86-64 with LLVM/Clang 11 and Python 3.10 or newer. All LLVM components must use the same major version. Native Windows, macOS, newer LLVM pass managers, and ARM builds are not acceptance-tested.
+
+On Ubuntu 22.04:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential clang-11 llvm-11-dev llvm-11-tools binutils-gold cmake libboost-graph-dev libboost-program-options-dev libboost-regex-dev python3-venv
+git clone https://github.com/starrysky1004/DynFuzz.git
+cd DynFuzz
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+./build.sh
+```
+
+The build script uses installed dependencies; it does not install packages, invoke sudo, or change system settings. Set `LLVM_CONFIG` to an LLVM 11 `llvm-config` path if it is not named `llvm-config-11`. Set `JOBS` to control build parallelism.
+
+## Verify the build
+
+```sh
+python3 -m unittest discover -s tests -v
+./tests/smoke.sh
+```
+
+The smoke test uses a small, non-crashing program. It checks target extraction, graph-distance generation, recompilation, edge coverage, and dynamic target loading during a bounded fuzzing run. It uses an isolated temporary directory and does not change kernel settings. CI runs the core build and these checks on Linux.
+
+## Directed-fuzzing workflow
+
+Set the project root and toolchain:
+
+```sh
+export DYNFUZZ="$PWD"
+export PATH="$(llvm-config-11 --bindir):$PATH"
+export CC="$DYNFUZZ/instrument/dynfuzz-clang"
+export CXX="$DYNFUZZ/instrument/dynfuzz-clang++"
+```
+
+1. Create `metadata/BBtargets.txt` containing `basename.c:line [weight]` entries. Missing weights default to 100. Use positive weights, unique locations, and consistent source/debug paths. A file can contain comments beginning with `#`. Preserve its order between compilation and execution; target indices refer to this order.
+2. Compile with debug information and the target-extraction options `-targets=/absolute/path/BBtargets.txt -outdir=/absolute/path/metadata`. Retain LTO bitcode using `-flto -fuse-ld=gold -Wl,-plugin-opt=save-temps`.
+3. Compute distances with `python3 distance/gen_distance_fast.py /absolute/path/binaries /absolute/path/metadata executable-name --python-only`. Omit `--python-only` to use the compiled calculator. Ordinary CFG callsite anchors historically have different defaults in the Python and C++ calculators (1 and 100); keep the chosen backend fixed for a comparison.
+4. Rebuild the same sources with `-distance=/absolute/path/metadata/distance.cfg.txt`. The included smoke script is a complete example for a single-source program. Adapt the two compilation stages to the subject's own build system for larger projects.
+5. Run with the exact target file used to generate the metadata:
+
+```sh
+export DYNFUZZ_BBTARGETS=/absolute/path/metadata/BBtargets.txt
+"$DYNFUZZ/afl-2.57b/dynfuzz" -m none -i /absolute/path/seeds -o /absolute/path/output -- /absolute/path/instrumented-program @@
+```
+
+`@@` is replaced with the generated input filename. Omit it for a program that reads standard input. Use a fresh output directory for a new campaign. The original `afl-fuzz` executable remains available with the same implementation.
+
+The current shared-memory layout has capacity for 1,000 targets. Use the same target file and matching instrumentation; do not mix distance metadata or binaries from other builds. Inspect `dynamic_weight_debug.log` to verify target loading. Missing target files disable adaptive target weighting rather than silently supplying useful target feedback.
+
+## Runtime behavior and output
+
+Compile-time distances are fixed during a campaign. Runtime state combines a smoothed coverage-success statistic, periodically halved recent-efficiency counters, and a 100-observation distance history. The current scheduler also uses target priorities when associating feedback, target-hit information when attributing crashes, and explicit triggered/low-priority/stagnation policies. This release retains the repository's current scheduler rather than silently replacing it with an older paper specification. Implementation constants are in `afl-2.57b/config.h`.
+
+Outputs use the AFL directory conventions: `queue/`, `crashes/`, `hangs/`, `fuzzer_stats`, and `plot_data`. Additional target-weight diagnostics are implementation-specific; consult their headers. AFL's `unique_crashes` is a trace-based counter, not a root-cause-distinct defect count. No model service or external inference is required by the core.
+
+## Repository layout
+
+```text
+afl-2.57b/   AFL-derived runtime and coverage utilities
+instrument/ DynFuzz compiler wrapper, LLVM pass, and runtime object
+distance/   graph processing and distance calculators
+tests/      regression tests and a benign pipeline smoke test
+build.sh    build using an installed LLVM 11 toolchain
+```
+
+## Development and attribution
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for checks and shared-memory compatibility requirements, and [SECURITY.md](SECURITY.md) for reporting issues. The project is distributed under Apache-2.0, subject to preserved notices in bundled components. AFL and AFLGo are upstream projects; DynFuzz is not presented as their original implementation.

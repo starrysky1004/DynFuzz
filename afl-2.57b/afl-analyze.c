@@ -166,7 +166,11 @@ static void setup_shm(void) {
 
   u8* shm_str;
 
+#if DYNFUZZ_IMPL
+  shm_id = shmget(IPC_PRIVATE, DYNFUZZ_SHM_SIZE, IPC_CREAT | IPC_EXCL | 0600);
+#else
   shm_id = shmget(IPC_PRIVATE, MAP_SIZE, IPC_CREAT | IPC_EXCL | 0600);
+#endif
 
   if (shm_id < 0) PFATAL("shmget() failed");
 

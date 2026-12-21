@@ -116,7 +116,7 @@ def distance (name):
         # Get weight for this target if available
         if t_name in bb_weights:
           weight_i = float(bb_weights[t_name])
-        
+
         ii = 0
         for t in find_nodes(t_name):
           try:
@@ -239,8 +239,7 @@ if __name__ == '__main__':
   # Process as CallGraph
   else:
 
-    print ("Loading targets with dynamic weights..")
-    print ("Dynamic weight formula: W_dynamic = W_static * S(t) * E(t) * D(t)")
+    print ("Loading targets with static weights..")
     with open(args.targets, "r") as f:
       targets = []
       for line in f.readlines ():

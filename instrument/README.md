@@ -1,6 +1,6 @@
-# AFLGo instrumentation (LLVM-based)
+# DynFuzz instrumentation (LLVM-based)
 
-The code in this directory allows you to instrument programs for AFLGo.
+The code in this directory allows you to instrument programs for DynFuzz.
 AFL's new *trace-pc-guard* mode is not supported currently.
 
 ## How to use
@@ -12,7 +12,7 @@ You should also make sure that the `llvm-config` tool is in your path
 Unfortunately, some systems that do have clang come without llvm-config or the
 LLVM development headers; one example of this is FreeBSD. FreeBSD users will
 also run into problems with clang being built statically and not being able to
-load modules (you'll see "Service unavailable" when loading `aflgo-pass.so`).
+load modules (you'll see "Service unavailable" when loading `dynfuzz-pass.so`).
 
 To solve all your problems, you can grab pre-built binaries for your OS from:
 
@@ -23,16 +23,16 @@ To solve all your problems, you can grab pre-built binaries for your OS from:
 to be root for that.
 
 To build the instrumentation itself, type `make`. This will generate binaries
-called `aflgo-clang` and `aflgo-clang++` in current directory. For compatibility
-there are also `afl-clang-fast` (symlink to `aflgo-clang`) and `afl-clang-fast++`
-(symlink to `aflgo-clang++`).
+called `dynfuzz-clang` and `dynfuzz-clang++` in current directory. For compatibility
+there are also `afl-clang-fast` (symlink to `dynfuzz-clang`) and `afl-clang-fast++`
+(symlink to `dynfuzz-clang++`).
 Once this is done, you can instrument third-party code in a way similar to the standard
 operating mode of AFL, e.g.:
 ```bash
-CC=/path/to/aflgo-clang ./configure #[...options...]#
+CC=/path/to/dynfuzz-clang ./configure #[...options...]#
 make
 ```
-Be sure to also include CXX set to `aflgo-clang++` for C++ code.
+Be sure to also include CXX set to `dynfuzz-clang++` for C++ code.
 
 The tool honors roughly the same environmental variables as afl-gcc (see
 `afl-2.57b/docs/env_variables.txt`). This includes `AFL_INST_RATIO`, `AFL_USE_ASAN`,
@@ -44,16 +44,16 @@ In some cases, the CG and CFGs are that LLVM produces are incomplete
 due to register-indirect jumps or calls. In this case, we may need to
 add edges manually.
 
-Firstly, re-compile `aflgo-clang.c` with `AFLGO_TRACING=1`, e.g.
+Firstly, re-compile `dynfuzz-clang.c` with `DYNFUZZ_TRACING=1`, e.g.
 ```bash
 cd ./instrument
-make clean all AFLGO_TRACING=1
+make clean all DYNFUZZ_TRACING=1
 ```
 
-Secondly, run target to trace the executed CG and CFG edges 
-with environment variable `AFLGO_PROFILER_FILE` set, e.g.
+Secondly, run target to trace the executed CG and CFG edges
+with environment variable `DYNFUZZ_PROFILER_FILE` set, e.g.
 ```bash
-export AFLGO_PROFILER_FILE="<your-file>"
+export DYNFUZZ_PROFILER_FILE="<your-file>"
 ```
 
 Finally, add edges with `../distance/add_edges.py`.
@@ -75,7 +75,7 @@ to read the fuzzed input and parse it; in some cases, this can offer a 10x+
 performance gain. You can implement delayed initialization in LLVM mode in a
 fairly simple way.
 
-First, find a suitable location in the code where the delayed cloning can 
+First, find a suitable location in the code where the delayed cloning can
 take place. This needs to be done with *extreme* care to avoid breaking the
 binary. In particular, the program will probably malfunction if you select
 a location after:
@@ -101,9 +101,9 @@ With the location selected, add this code in the appropriate spot:
 ```
 
 You don't need the `#ifdef` guards, but including them ensures that the program will
-keep working normally when compiled with a tool other than `aflgo-clang` / `afl-clang-fast`.
+keep working normally when compiled with a tool other than `dynfuzz-clang` / `afl-clang-fast`.
 
-Finally, recompile the program with `aflgo-clang` - and you should be all set!
+Finally, recompile the program with `dynfuzz-clang` - and you should be all set!
 
 ## Feature #2: persistent mode
 
@@ -133,7 +133,7 @@ and going much higher increases the likelihood of hiccups without giving you
 any real performance benefits.
 
 A more detailed template is shown in `afl-2.57b/experimental/persistent_demo/`.
-Similarly to the previous mode, the feature works only with `aflgo-clang` / `afl-clang-fast`;
+Similarly to the previous mode, the feature works only with `dynfuzz-clang` / `afl-clang-fast`;
 `#ifdef` guards can be used to suppress it when using other compilers.
 
 Note that as with the previous mode, the feature is easy to misuse; if you
