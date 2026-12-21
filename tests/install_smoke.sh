@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LLVM_BINDIR="$("${LLVM_CONFIG:-llvm-config-11}" --bindir)"
+export PATH="$LLVM_BINDIR:$PATH"
 WORK="$(mktemp -d)"
 trap 'rm -rf -- "$WORK"' EXIT
 make -C "$ROOT" install PREFIX="$WORK/prefix"
