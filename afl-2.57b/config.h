@@ -63,7 +63,6 @@
 // Efficiency factor (EMA-based)
 #define EFFICIENCY_WINDOW 1000
 #define EFFICIENCY_BASELINE 0.01
-#define EFFICIENCY_LAMBDA 100
 #define EFFICIENCY_SCALE 10.0
 #define EFFICIENCY_MIN 0.2
 #define EFFICIENCY_MAX 1.5
@@ -74,10 +73,8 @@
 
 // Distance factor (trend-based)
 #define DISTANCE_HISTORY_SIZE 100
-#define DISTANCE_BASELINE_INIT 0
 #define TARGET_TRIGGER_MAX_DIST 2.0
 #define STAGNATION_PENALTY 0.3
-#define WEIGHT_PLOT_EVERY 200
 
 // Dynamic weight calculation structure
 struct dynamic_weight_state {
@@ -114,7 +111,7 @@ struct dynamic_weight_state {
 
 /* Version string: */
 
-#define VERSION             "2.57b"
+#define VERSION             "0.1.0-dev"
 
 /******************************************************
  *                                                    *

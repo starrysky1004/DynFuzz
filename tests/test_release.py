@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class ReleaseTests(unittest.TestCase):
     def test_tracked_text_and_commit_messages_are_english(self):
+        if not (ROOT / '.git').exists():
+            self.skipTest('Git history checks require a checkout; source archives omit .git')
         chinese = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]')
         tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT)
         for name in tracked.decode('utf-8').split('\0'):

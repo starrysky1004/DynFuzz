@@ -1,0 +1,10 @@
+name: Feature request
+description: Propose a focused improvement.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and intended behavior
+      description: "Describe the use case, constraints, and how the result can be validated."
+    validations:
+      required: true

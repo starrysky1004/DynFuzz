@@ -10,6 +10,7 @@ import re
 import shlex
 import sys
 import subprocess
+import threading
 from argparse import ArgumentTypeError as ArgTypeErr
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -22,10 +23,11 @@ CALLGRAPH_NAME = "callgraph.dot"
 PROJ_ROOT = Path(__file__).resolve().parent.parent
 DIST_BIN = PROJ_ROOT / "distance/distance_calculator/distance.bin"
 DIST_PY  = PROJ_ROOT / "distance/distance_calculator/distance.py"
+LOG_LOCK = threading.Lock()
 
 
 def _log_line(log_p, text):
-    with log_p.open("a", encoding="utf-8") as f:
+    with LOG_LOCK, log_p.open("a", encoding="utf-8") as f:
         f.write(text.rstrip() + "\n")
 
 
@@ -72,6 +74,21 @@ def merge_callgraphs(dots, outfilepath):
         G.update(nx.DiGraph(nx.drawing.nx_pydot.read_dot(dot)))
     with outfilepath.open('w') as f:
         nx.drawing.nx_pydot.write_dot(G, f)
+
+
+def normalize_metadata(directory):
+    for name in ["BBnames.txt", "BBcalls.txt", "Fnames.txt"]:
+        path = directory / name
+        rows = sorted(set(path.read_text(encoding="utf-8").splitlines()))
+        path.write_text(''.join(row + '\n' for row in rows if row.strip()), encoding="utf-8")
+    targets = {}
+    path = directory / "Ftargets.txt"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        fields = line.split()
+        if fields:
+            weight = int(fields[1]) if len(fields) > 1 else 100
+            targets[fields[0]] = max(weight, targets.get(fields[0], 0))
+    path.write_text(''.join(f'{name} {weight}\n' for name, weight in sorted(targets.items())), encoding="utf-8")
 
 
 def opt_callgraph(args, binary):
@@ -190,7 +207,7 @@ def calculate_callgraph_distance(args):
     next_step(args)
 
 
-def calculate_cfg_distance(args, cfg, callgraph_dot):
+def calculate_cfg_distance(args, cfg, callgraph_functions):
     metadata = args.temporary_directory
     log_p = metadata / f"step{STEP}.log"
     if cfg.stat().st_size == 0:
@@ -198,7 +215,7 @@ def calculate_cfg_distance(args, cfg, callgraph_dot):
         return None
     dd_cleanup(cfg)
     name = cfg.name[len("cfg."):-len(".dot")]
-    if name not in callgraph_dot:
+    if name not in callgraph_functions:
         _log_line(log_p, f"Skip CFG not in callgraph: {cfg}")
         return None
     output = cfg.parent / (name + ".distances.txt")
@@ -210,16 +227,18 @@ def calculate_cfg_distance(args, cfg, callgraph_dot):
 
 
 def calculating_distances(args):
+    import networkx as nx
     dot_files = args.temporary_directory / DOT_DIR_NAME
     callgraph = dot_files / CALLGRAPH_NAME
     if STEP == 1:
         calculate_callgraph_distance(args)
-    callgraph_dot = callgraph.read_text(encoding="utf-8")
+    graph = nx.drawing.nx_pydot.read_dot(callgraph)
+    functions = {data['label'].strip('"{}') for _, data in graph.nodes(data=True) if 'label' in data}
     print(f"({STEP}) Computing distance for control-flow graphs (this might "
           "take a while)")
     try:
         with ThreadPoolExecutor(max_workers=mp.cpu_count()) as executor:
-            results = list(executor.map(lambda cfg: calculate_cfg_distance(args, cfg, callgraph_dot),
+            results = list(executor.map(lambda cfg: calculate_cfg_distance(args, cfg, functions),
                                         sorted(dot_files.glob("cfg.*.dot"))))
     except subprocess.CalledProcessError:
         abort(args)
@@ -310,6 +329,7 @@ def main():
             if not output.is_file() or not output.stat().st_size:
                 raise ValueError("Completed resume state has no distance output; use fresh metadata.")
         else:
+            normalize_metadata(args.temporary_directory)
             if not STEP:
                 construct_callgraph(args, binaries)
             calculating_distances(args)

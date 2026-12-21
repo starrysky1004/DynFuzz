@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use DynFuzz, cite this software and record the exact Git commit used."
+type: software
+title: DynFuzz
+authors:
+  - name: DynFuzz contributors
+repository-code: "https://github.com/starrysky1004/DynFuzz"
+url: "https://github.com/starrysky1004/DynFuzz"
+version: 0.1.0-dev
+license: Apache-2.0
+abstract: "A research implementation of weighted multi-target directed greybox fuzzing and adaptive scheduling."

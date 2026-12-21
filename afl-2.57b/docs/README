@@ -1,0 +1,12 @@
+DynFuzz bundled AFL runtime
+=========================
+
+This directory contains preserved upstream AFL documentation and examples.
+DynFuzz's supported build and directed-fuzzing workflow are documented in the
+repository root README.md:
+
+https://github.com/starrysky1004/DynFuzz
+
+Use instrument/dynfuzz-clang with LLVM 11 for the supported pipeline. The
+bundled llvm_mode directory records upstream AFL's historical instrumentation
+and is not the DynFuzz compiler pass. See NOTICE for attribution.

@@ -2,6 +2,7 @@ import json
 import os
 import argparse
 import re
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 def load_json_functions(json_dir: str) -> Tuple[Dict[str, str], Dict[str, str], List[str]]:
@@ -62,11 +63,14 @@ def remove_comments(code: str) -> str:
     Returns:
         Source string with comments removed.
     """
-    # Remove /* ... */ comments, including multiline comments.
-    code = re.sub(r'/\*.*?\*/', '', code, flags=re.DOTALL)
-    # Remove // comments, including end-of-line comments.
-    code = re.sub(r'//.*?$', '', code, flags=re.MULTILINE)
-    return code
+    # Preserve strings, source columns, and newlines while blanking comments.
+    pattern = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*.*?\*/|//[^\n]*'
+    def blank_comment(match):
+        text = match.group()
+        if text.startswith(('/',)):
+            return ''.join('\n' if char == '\n' else ' ' for char in text)
+        return text
+    return re.sub(pattern, blank_comment, code, flags=re.DOTALL)
 
 def scan_single_file(file_path: str, root_dir: str, input_funcs: Dict[str, str],
                      memop_funcs: Dict[str, str], cmp_funcs: List[str]) -> Tuple[List[Dict], List[Dict], List[Dict]]:
@@ -181,7 +185,8 @@ def main():
     # Configure command-line arguments.
     parser = argparse.ArgumentParser(description='Recursively scan C/H files for configured function names and generate a JSON report')
     parser.add_argument('-d', '--dir', required=True, help='Root directory to scan recursively; save results to json/func.json under this directory')
-    parser.add_argument('-j', '--jsondir', default='./json', help='JSON function configuration directory (default: ./json)')
+    parser.add_argument('-j', '--jsondir', default=str(Path(__file__).resolve().parent.parent / 'json'),
+                        help='JSON function configuration directory (default: bundled json directory)')
 
     args = parser.parse_args()
 

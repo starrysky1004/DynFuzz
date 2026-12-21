@@ -54,6 +54,7 @@
 #include <ctype.h>
 #include <fcntl.h>
 #include <stdarg.h>
+#include <limits.h>
 #include <termios.h>
 #include <dlfcn.h>
 #include <sched.h>
@@ -253,7 +254,6 @@ static s32 cpu_aff = -1;       	      /* Selected CPU core                */
 
 static FILE* plot_file;               /* Gnuplot output file              */
 
-static FILE* weight_stats_log;
 struct queue_entry {
 
   u8* fname;                          /* File name for the test case      */
@@ -313,7 +313,7 @@ static u32 a_extras_cnt;              /* Total number of tokens available */
 static double cur_distance = -1.0;     /* Distance of executed input             */
 static double max_distance = -1.0;     /* Maximal distance for any input         */
 static double min_distance = -1.0;     /* Minimal distance for any input         */
-static u32 t_x = 10;                   /* Time to exploitation (Default: 10 min) */
+static u64 cooling_seconds = 600;      /* Cooling horizon (default: 10 min) */
 
 // Dynamic weight tracking
 static struct dynamic_weight_state target_states[MAX_TARGETS];
@@ -322,9 +322,8 @@ static u8 dynamic_weight_enabled = DYN_WEIGHT_ENABLED;
 static s32 cur_target_idx = -1;
 static double cur_target_avg_dist = -1.0;
 static FILE* dyn_weight_debug_log;
-static u8 weight_stats_log_warned;
 static u8* weight_plot_dir;
-static FILE* weight_plot_logs[MAX_TARGETS];
+static u8 weight_plot_initialized;
 static u64 weight_plot_last_ms = 0;
 
 static s32 select_target_for_exec(void);
@@ -332,6 +331,25 @@ static s32 update_targets_for_exec(u8 has_new_coverage);
 static void mark_target_triggered(u32 target_idx);
 static s32 select_trigger_target_on_crash(void);
 static u64 get_cur_time(void);
+
+static u64 parse_cooling_seconds(const char* text) {
+  char* end;
+  if (!text || !isdigit((unsigned char)*text)) FATAL("Bad syntax used for -c");
+  errno = 0;
+  unsigned long long value = strtoull(text, &end, 10);
+  if (errno == ERANGE || !value || (*end && end[1]))
+    FATAL("Cooling time must be a positive integer with optional s/m/h/d suffix");
+  u64 multiplier;
+  switch (*end ? *end : 'm') {
+    case 's': multiplier = 1; break;
+    case 'm': multiplier = 60; break;
+    case 'h': multiplier = 3600; break;
+    case 'd': multiplier = 86400; break;
+    default: FATAL("Unsupported suffix or bad syntax for -c");
+  }
+  if (value > ULLONG_MAX / multiplier) FATAL("Cooling time is too large");
+  return (u64)value * multiplier;
+}
 
 static double get_target_weight_scale(u32 idx) {
   double w = target_states[idx].dynamic_weight;
@@ -436,27 +454,29 @@ static const char* get_target_status(const struct dynamic_weight_state* state) {
     return "long_no_progress";
   }
 
-  if (state->recent_discoveries == 0) return "no_progress";
-
   return "no_progress";
 }
 
 static void init_weight_stats_log(void) {
-  if (weight_plot_dir || !dynamic_weight_enabled || num_targets == 0) return;
+  if (weight_plot_initialized || !dynamic_weight_enabled || num_targets == 0) return;
+  weight_plot_initialized = 1;
 
   weight_plot_dir = alloc_printf("%s/weight_plot", out_dir);
   if (mkdir(weight_plot_dir, 0700) && errno != EEXIST) {
     log_dyn_weight("weight_plot: mkdir failed '%s': %s",
                    weight_plot_dir, strerror(errno));
+    ck_free(weight_plot_dir);
+    weight_plot_dir = NULL;
     return;
   }
 
   for (u32 i = 0; i < num_targets; i++) {
     u8* plotfn = alloc_printf("%s/target_%u.csv", weight_plot_dir, i);
-    weight_plot_logs[i] = fopen(plotfn, "w");
-    if (weight_plot_logs[i]) {
-      fprintf(weight_plot_logs[i],
+    FILE* stream = fopen(plotfn, "w");
+    if (stream) {
+      fprintf(stream,
               "time_s,status_val,status_label,S,E,D,W\n");
+      fclose(stream);
     } else {
       log_dyn_weight("weight_plot: create failed '%s': %s",
                      plotfn, strerror(errno));
@@ -466,16 +486,12 @@ static void init_weight_stats_log(void) {
 }
 
 static void close_weight_logs(void) {
-  if (weight_stats_log) {
-    fclose(weight_stats_log);
-    weight_stats_log = NULL;
+  if (dyn_weight_debug_log) {
+    fclose(dyn_weight_debug_log);
+    dyn_weight_debug_log = NULL;
   }
-  for (u32 i = 0; i < num_targets; i++) {
-    if (weight_plot_logs[i]) {
-      fclose(weight_plot_logs[i]);
-      weight_plot_logs[i] = NULL;
-    }
-  }
+  ck_free(weight_plot_dir);
+  weight_plot_dir = NULL;
 }
 
 static void log_weight_stats_all(void) {
@@ -492,30 +508,29 @@ static void log_weight_stats_all(void) {
     weight_plot_last_ms = now_ms;
   }
 
-  if (!write_plot) return;
+  if (!write_plot || !weight_plot_dir) return;
 
   for (u32 i = 0; i < num_targets; i++) {
     struct dynamic_weight_state* state = &target_states[i];
     const char* status = get_target_status(state);
 
-    if (write_plot && weight_plot_logs[i]) {
+    u8* filename = alloc_printf("%s/target_%u.csv", weight_plot_dir, i);
+    FILE* stream = fopen(filename, "a");
+    ck_free(filename);
+    if (stream) {
       int status_val = 3;
       if (!strcmp(status, "triggered_crash")) status_val = 0;
       else if (!strcmp(status, "reached_no_crash")) status_val = 1;
       else if (!strcmp(status, "near_target")) status_val = 2;
       else if (!strcmp(status, "long_no_progress")) status_val = 4;
-      fprintf(weight_plot_logs[i], "%llu,%d,%s,%.4f,%.4f,%.4f,%.4f\n",
+      fprintf(stream, "%llu,%d,%s,%.4f,%.4f,%.4f,%.4f\n",
               (unsigned long long)time_s, status_val, status,
               state->success_factor, state->efficiency_factor,
               state->distance_factor, state->dynamic_weight);
+      fclose(stream);
     }
   }
 
-  if (write_plot) {
-    for (u32 i = 0; i < num_targets; i++) {
-      if (weight_plot_logs[i]) fflush(weight_plot_logs[i]);
-    }
-  }
 }
 
 #endif // DYNFUZZ_IMPL
@@ -5205,7 +5220,6 @@ static void update_dynamic_weight(struct dynamic_weight_state* state) {
     state->dynamic_weight *= STAGNATION_PENALTY;
   }
 
-  (void)weight_stats_log_warned;
 }
 
 static void update_target_success(u32 target_idx, u8 has_new_coverage) {
@@ -5552,7 +5566,7 @@ static u32 calculate_score(struct queue_entry* q) {
 
   u64 cur_ms = get_cur_time();
   u64 t = (cur_ms - start_time) / 1000;
-  double progress_to_tx = ((double) t) / ((double) t_x * 60.0);
+  double progress_to_tx = ((double) t) / (double)cooling_seconds;
 
   double T;
 
@@ -8658,6 +8672,18 @@ int main(int argc, char** argv) {
 #endif // DYNFUZZ_IMPL
 
   doc_path = access(DOC_PATH, F_OK) ? "docs" : DOC_PATH;
+#ifdef __linux__
+  char executable_docs[PATH_MAX];
+  ssize_t executable_len = readlink("/proc/self/exe", executable_docs, sizeof(executable_docs) - 1);
+  if (executable_len > 0) {
+    executable_docs[executable_len] = 0;
+    char* slash = strrchr(executable_docs, '/');
+    if (slash && sizeof(executable_docs) - (size_t)(slash + 1 - executable_docs) >= 5) {
+      snprintf(slash + 1, sizeof(executable_docs) - (size_t)(slash + 1 - executable_docs), "docs");
+      if (!access(executable_docs, R_OK)) doc_path = (u8*)executable_docs;
+    }
+  }
+#endif
 
   gettimeofday(&tv, &tz);
   srandom(tv.tv_sec ^ tv.tv_usec ^ getpid());
@@ -8852,27 +8878,7 @@ int main(int argc, char** argv) {
         break;
 
       case 'c': /* cut-off time for cooling schedule */
-
-        {
-
-          u8 suffix = 'm';
-
-          if (sscanf(optarg, "%u%c", &t_x, &suffix) < 1 ||
-              optarg[0] == '-') FATAL("Bad syntax used for -c");
-
-          switch (suffix) {
-
-            case 's': t_x /= 60; break;
-            case 'm': break;
-            case 'h': t_x *= 60; break;
-            case 'd': t_x *= 60 * 24; break;
-
-            default:  FATAL("Unsupported suffix or bad syntax for -c");
-
-          }
-
-        }
-
+        cooling_seconds = parse_cooling_seconds(optarg);
         break;
 
 #endif // DYNFUZZ_IMPL
@@ -8888,12 +8894,12 @@ int main(int argc, char** argv) {
 #if DYNFUZZ_IMPL
 
   OKF("Running with " cBRI "%s" cRST " schedule "
-      "and time-to-exploitation set to " cBRI "%d minutes" cRST,
+      "and cooling horizon set to " cBRI "%llu seconds" cRST,
       cooling_schedule == SAN_EXP  ? "EXP"  :
       cooling_schedule == SAN_LOG  ? "LOG"  :
       cooling_schedule == SAN_LIN  ? "LIN"  :
       cooling_schedule == SAN_QUAD ? "QUAD" : "???",
-      t_x
+      (unsigned long long)cooling_seconds
   );
 
 #endif // DYNFUZZ_IMPL
@@ -8956,6 +8962,7 @@ int main(int argc, char** argv) {
 
   setup_dirs_fds();
 #if DYNFUZZ_IMPL
+  atexit(close_weight_logs);
   if (dynamic_weight_enabled) load_dynamic_targets();
   init_weight_stats_log();
 #endif // DYNFUZZ_IMPL

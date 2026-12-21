@@ -75,7 +75,7 @@ def invoke_vuln_analyzer(workspace_dir, agent_prompt_path=str(Path(__file__).res
                 file_path = os.path.join(root, file)
                 rel_path = os.path.relpath(file_path, numbered_src_dir)
                 # Remove the .numbered suffix for the relative path.
-                rel_path_clean = rel_path[:-10] if rel_path.endswith('.numbered') else rel_path
+                rel_path_clean = rel_path.removesuffix('.numbered')
                 try:
                     with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                         source_files[rel_path_clean] = f.read()
@@ -266,7 +266,15 @@ def validate_vulnerabilities(vuln_data, workspace_dir, file_line_offsets=None):
         call_chain = vuln.get('call_chain', '')
 
         # Build the full path relative to src.
-        full_file_path = os.path.join(workspace_dir, file_path)
+        source_root = (Path(workspace_dir) / 'src').resolve()
+        relative_path = Path(file_path)
+        if relative_path.parts[:1] == ('src',):
+            relative_path = Path(*relative_path.parts[1:])
+        full_file_path = (source_root / relative_path).resolve()
+        if relative_path.is_absolute() or not full_file_path.is_relative_to(source_root):
+            print(f"  Warning: source path escapes workspace: {file_path}; removing finding")
+            removed_count += 1
+            continue
 
         # Check that the file exists.
         if not os.path.exists(full_file_path):
@@ -1219,10 +1227,12 @@ def compile_with_dynfuzz(workspace_dir):
         print(f"\n  Step 1: initial dynfuzz-clang compilation...")
         dynfuzz_clang = os.path.join(dynfuzz_path, "instrument", "dynfuzz-clang")
 
-        cmd1 = f'{dynfuzz_clang} -g -O0 -targets="./tmp/BBtargets.txt" -outdir="./tmp" -flto -fuse-ld=gold -Wl,-plugin-opt=save-temps -o {target_executable} {source_file}'
+        cmd1 = [dynfuzz_clang, '-g', '-O0', '-targets=./tmp/BBtargets.txt',
+                '-outdir=./tmp', '-flto', '-fuse-ld=gold', '-Wl,-plugin-opt=save-temps',
+                '-o', target_executable, source_file]
 
         print(f"  Command: {cmd1}")
-        result = subprocess.run(cmd1, shell=True, cwd=obj_dir, capture_output=True, text=True, timeout=120)
+        result = subprocess.run(cmd1, cwd=obj_dir, capture_output=True, text=True, timeout=120)
 
         if result.returncode != 0:
             print(f"  ⚠️  Initial compilation failed")
@@ -1235,10 +1245,10 @@ def compile_with_dynfuzz(workspace_dir):
         print(f"\n  Step 2: generate distances with gen_distance_orig.sh...")
         gen_distance_script = os.path.join(dynfuzz_path, "distance", "gen_distance_orig.sh")
 
-        cmd2 = f'{gen_distance_script} ./ ./tmp {target_executable}'
+        cmd2 = [gen_distance_script, './', './tmp', target_executable]
 
         print(f"  Command: {cmd2}")
-        result = subprocess.run(cmd2, shell=True, cwd=obj_dir, capture_output=True, text=True, timeout=120)
+        result = subprocess.run(cmd2, cwd=obj_dir, capture_output=True, text=True, timeout=120)
 
         if result.returncode != 0:
             print(f"  ⚠️  Failed to generate distance files")
@@ -1256,10 +1266,11 @@ def compile_with_dynfuzz(workspace_dir):
         # Step 3: compile with distance information.
         print(f"\n  Step 3: distance-aware dynfuzz-clang compilation...")
 
-        cmd3 = f'{dynfuzz_clang} -g -O0 -distance="./tmp/distance.cfg.txt" -o {target_executable}-instr {source_file}'
+        cmd3 = [dynfuzz_clang, '-g', '-O0', '-distance=./tmp/distance.cfg.txt',
+                '-o', target_executable + '-instr', source_file]
 
         print(f"  Command: {cmd3}")
-        result = subprocess.run(cmd3, shell=True, cwd=obj_dir, capture_output=True, text=True, timeout=120)
+        result = subprocess.run(cmd3, cwd=obj_dir, capture_output=True, text=True, timeout=120)
 
         if result.returncode != 0:
             print(f"  ⚠️  Distance-aware compilation failed")

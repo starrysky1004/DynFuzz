@@ -45,6 +45,31 @@ class DistanceTests(unittest.TestCase):
         rows = self.calculate(cfg=True)
         self.assertEqual(rows, {"subject.c:1": (2.0, 1, 1.0), "subject.c:5": (0.0, 1, 0.0)})
 
+    @unittest.skipUnless((ROOT / 'distance/distance_calculator/distance.bin').exists(), 'native calculator is not built')
+    def test_callsites_whitespace_and_extensionless_cfg_agree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / 'graph').write_text('digraph "CFG for entry" { label="CFG for entry"; a [label="{subject.c:1:}"]; b [label="{subject.c:5:}"]; t [label="{subject.c:9:}"]; a -> b; a -> t; }')
+            (work / 'targets').write_text('missing.c:1 10\nsubject.c:9   \t70 # priority\n')
+            (work / 'names').write_text('subject.c:1\nsubject.c:5\nsubject.c:9\n')
+            (work / 'cg').write_text('goal,2,0,2\n')
+            (work / 'calls').write_text('subject.c:5,goal\n')
+            outputs = []
+            for native in [False, True]:
+                command = [str(ROOT / 'distance/distance_calculator/distance.bin')] if native else [sys.executable, str(CALCULATOR)]
+                command += ['-d', str(work / 'graph'), '-t', str(work / 'targets'), '-n', str(work / 'names'),
+                            '-c', str(work / 'cg'), '-s', str(work / 'calls'), '-o', str(work / 'output')]
+                result = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                with (work / 'output').open() as stream:
+                    outputs.append({row[0]: [float(value) for value in row[1:]] for row in csv.reader(stream)})
+            self.assertEqual(outputs[0].keys(), outputs[1].keys())
+            for name in outputs[0]:
+                for expected, actual in zip(outputs[0][name], outputs[1][name]):
+                    self.assertAlmostEqual(expected, actual, delta=1e-5)
+            self.assertAlmostEqual(outputs[1]['subject.c:1'][0], 71 / (1 / 22 + 70 / 2), delta=1e-5)
+            self.assertEqual(outputs[1]['subject.c:1'][1:], [1.0, 1.0])
+
     @unittest.skipUnless((ROOT / "distance/distance_calculator/distance.bin").exists(), "native calculator is not built")
     def test_native_roundtrip_and_target_order(self):
         self.assertEqual(self.calculate(native=True), self.calculate())

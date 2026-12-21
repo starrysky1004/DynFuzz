@@ -1,0 +1,20 @@
+name: Bug report
+description: Report a build, documentation, or functional problem.
+body:
+  - type: markdown
+    attributes:
+      value: "For security-sensitive findings, follow SECURITY.md. Remove credentials, private paths, and proprietary source from public reports."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: "Include the Git commit, operating system, LLVM/Clang, Python, and distance backend."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction with a benign minimal example
+      description: "Provide commands, expected behavior, observed behavior, and relevant sanitized logs."
+    validations:
+      required: true

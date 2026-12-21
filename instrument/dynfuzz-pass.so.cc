@@ -28,8 +28,11 @@
 #include <list>
 #include <algorithm>
 #include <vector>
+#include <map>
+#include <climits>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/file.h>
 #include <fcntl.h>
 
 #include "llvm/ADT/Statistic.h"
@@ -60,6 +63,63 @@ struct bb_dist_info {
   int target_idx;
   int target_dist;
 };
+
+class MetadataLock {
+  int fd;
+public:
+  explicit MetadataLock(const std::string &directory) {
+    std::string path = directory + "/.dynfuzz-metadata.lock";
+    fd = open(path.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (fd < 0 || flock(fd, LOCK_EX) < 0)
+      FATAL("Cannot lock preprocessing metadata in %s", directory.c_str());
+  }
+  ~MetadataLock() { flock(fd, LOCK_UN); close(fd); }
+  MetadataLock(const MetadataLock &) = delete;
+  MetadataLock &operator=(const MetadataLock &) = delete;
+};
+
+static std::map<std::string, int> read_targets(const std::string &filename) {
+  std::ifstream input(filename);
+  if (!input) FATAL("Cannot open target file %s", filename.c_str());
+  std::map<std::string, int> result;
+  std::string line;
+  unsigned row = 0;
+  while (std::getline(input, line)) {
+    ++row;
+    line = line.substr(0, line.find('#'));
+    std::istringstream stream(line);
+    std::string target, weight_text, extra;
+    if (!(stream >> target)) continue;
+    int weight = 100;
+    if (stream >> weight_text) {
+      size_t consumed = 0;
+      long long parsed = 0;
+      try { parsed = std::stoll(weight_text, &consumed); }
+      catch (const std::exception &) { FATAL("Invalid target weight on line %u", row); }
+      if (consumed != weight_text.size() || parsed <= 0 || parsed > INT_MAX || (stream >> extra))
+        FATAL("Invalid target weight on line %u", row);
+      weight = static_cast<int>(parsed);
+    }
+    size_t slash = target.find_last_of("/\\");
+    if (slash != std::string::npos) target = target.substr(slash + 1);
+    size_t colon = target.find_last_of(':');
+    if (colon == std::string::npos || colon == 0 || colon + 1 == target.size())
+      FATAL("Expected file:line target on line %u", row);
+    std::string location = target.substr(colon + 1);
+    size_t consumed = 0;
+    unsigned long source_line = 0;
+    try { source_line = std::stoul(location, &consumed); }
+    catch (const std::exception &) { FATAL("Invalid source line on line %u", row); }
+    if (!source_line || source_line > INT_MAX || consumed != location.size() ||
+        std::to_string(source_line) != location)
+      FATAL("Invalid source line on line %u", row);
+    if (!result.emplace(target, weight).second) FATAL("Duplicate target %s", target.c_str());
+    if (result.size() > MAX_TARGETS) FATAL("Too many targets (maximum %u)", MAX_TARGETS);
+  }
+  if (!input.eof()) FATAL("Failed reading target file %s", filename.c_str());
+  if (result.empty()) FATAL("Target file %s has no entries", filename.c_str());
+  return result;
+}
 
 static void split_csv_line(const std::string &line,
                            std::vector<std::string> &parts) {
@@ -203,7 +263,6 @@ bool AFLCoverage::runOnModule(Module &M) {
 
   std::map<std::string, int> targets;  // target -> weight mapping
   std::map<std::string, bb_dist_info> bb_to_dis;
-  std::vector<std::string> basic_blocks;
 
   if (!TargetsFile.empty()) {
 
@@ -212,23 +271,7 @@ bool AFLCoverage::runOnModule(Module &M) {
       return false;
     }
 
-    std::ifstream targetsfile(TargetsFile);
-    std::string line;
-    while (std::getline(targetsfile, line)) {
-      // Parse "file:line weight" format
-      std::istringstream iss(line);
-      std::string target;
-      int weight = 100;  // default weight
-      
-      if (iss >> target) {
-        // Try to read weight (optional)
-        if (!(iss >> weight)) {
-          weight = 100;  // default weight if not specified
-        }
-        targets[target] = weight;
-      }
-    }
-    targetsfile.close();
+    targets = read_targets(TargetsFile);
 
     is_dynfuzz_preprocessing = true;
 
@@ -254,7 +297,6 @@ bool AFLCoverage::runOnModule(Module &M) {
         auto it = bb_to_dis.find(bb_name);
         if (it == bb_to_dis.end()) {
           bb_to_dis.emplace(bb_name, bb_dist_info{bb_dis, target_idx, target_dist});
-          basic_blocks.push_back(bb_name);
         } else {
           bb_dist_info &cur = it->second;
           bool replace = false;
@@ -342,10 +384,14 @@ bool AFLCoverage::runOnModule(Module &M) {
 
   if (is_dynfuzz_preprocessing) {
 
+    MetadataLock metadata_lock(OutDirectory);
+
     std::ofstream bbnames(OutDirectory + "/BBnames.txt", std::ofstream::out | std::ofstream::app);
     std::ofstream bbcalls(OutDirectory + "/BBcalls.txt", std::ofstream::out | std::ofstream::app);
     std::ofstream fnames(OutDirectory + "/Fnames.txt", std::ofstream::out | std::ofstream::app);
     std::ofstream ftargets(OutDirectory + "/Ftargets.txt", std::ofstream::out | std::ofstream::app);
+    if (!bbnames || !bbcalls || !fnames || !ftargets)
+      FATAL("Cannot write preprocessing metadata in %s", OutDirectory.c_str());
 
     /* Create dot-files directory */
     std::string dotfiles(OutDirectory + "/dot-files");
@@ -444,7 +490,7 @@ bool AFLCoverage::runOnModule(Module &M) {
               Type::getInt8PtrTy(M.getContext()) //uint8_t* bb_name
           };
           FunctionType *FTy = FunctionType::get(Type::getVoidTy(M.getContext()), Args, false);
-          Constant *instrumented = M.getOrInsertFunction("llvm_profiling_call", FTy);
+          auto instrumented = M.getOrInsertFunction("llvm_profiling_call", FTy);
           Builder.CreateCall(instrumented, {bbnameVal});
 #endif
 
@@ -465,6 +511,9 @@ bool AFLCoverage::runOnModule(Module &M) {
         fnames << F.getName().str() << "\n";
       }
     }
+    bbnames.flush(); bbcalls.flush(); fnames.flush(); ftargets.flush();
+    if (!bbnames || !bbcalls || !fnames || !ftargets)
+      FATAL("Failed writing preprocessing metadata in %s", OutDirectory.c_str());
 
   } else {
     /* Distance instrumentation */
@@ -527,7 +576,8 @@ bool AFLCoverage::runOnModule(Module &M) {
 
           if (!bb_name.empty()) {
 
-            if (find(basic_blocks.begin(), basic_blocks.end(), bb_name) == basic_blocks.end()) {
+            auto distance_entry = bb_to_dis.find(bb_name);
+            if (distance_entry == bb_to_dis.end()) {
 
               if (is_selective)
                 continue;
@@ -537,7 +587,7 @@ bool AFLCoverage::runOnModule(Module &M) {
               /* Find distance for BB */
 
               if (AFL_R(100) < dinst_ratio) {
-                auto it = bb_to_dis.find(bb_name);
+                auto it = distance_entry;
                 if (it != bb_to_dis.end()) {
                   distance = it->second.distance;
                   target_idx = it->second.target_idx;

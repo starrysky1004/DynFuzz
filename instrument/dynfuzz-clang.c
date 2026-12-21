@@ -1,4 +1,6 @@
 /*
+   Copyright 2015 Google LLC All rights reserved.
+
    dynfuzz compiler
    --------------
 
@@ -8,6 +10,16 @@
 
      http://www.apache.org/licenses/LICENSE-2.0
 
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+   Derived from AFL's LLVM wrapper by Laszlo Szekeres
+   <lszekeres@google.com> and Michal Zalewski <lcamtuf@google.com>.
+   LLVM integration design comes from Laszlo Szekeres.
+   Modified for DynFuzz target extraction and distance instrumentation.
  */
 
 #define AFL_MAIN
@@ -21,6 +33,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 
 static u8*  obj_path;               /* Path to runtime libraries         */
 static u8** cc_params;              /* Parameters passed to the real CC  */
@@ -33,6 +46,16 @@ static void find_obj(u8* argv0) {
 
   u8 *afl_path = getenv("DYNFUZZ");
   u8 *slash, *tmp;
+
+#ifdef __linux__
+  /* Resolve installed symlinks and PATH invocations to the actual wrapper. */
+  char executable[PATH_MAX];
+  ssize_t executable_len = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
+  if (executable_len > 0) {
+    executable[executable_len] = 0;
+    argv0 = (u8*)executable;
+  }
+#endif
 
   if (afl_path) {
 
@@ -121,7 +144,7 @@ static void edit_params(u32 argc, char** argv) {
 
   /* Detect stray -v calls from ./configure scripts. */
 
-  if (argc == 1 && !strcmp(argv[1], "-v")) maybe_linking = 0;
+  if (argc == 2 && !strcmp(argv[1], "-v")) maybe_linking = 0;
 
   while (--argc) {
     u8* cur = *(++argv);

@@ -326,7 +326,8 @@ void __sanitizer_cov_trace_pc_guard_init(uint32_t* start, uint32_t* stop) {
 
 
 #ifdef DYNFUZZ_TRACING
-/* Hashset implementation for C */
+/* Hash-set implementation derived from Couchbase, Inc. (2012), Apache-2.0.
+   See hashset.h and NOTICE for the preserved upstream notice. */
 hashset_t hashset_create()
 {
     hashset_t set = (hashset_t) calloc(1, sizeof(struct hashset_st));

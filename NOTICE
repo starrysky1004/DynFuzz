@@ -14,3 +14,12 @@ seed-energy scheduling. Names of modified tools have been changed to DynFuzz.
 Bundled AFL components retain their original author and copyright notices.
 Some upstream utilities and test data contain their own notices; those notices
 remain applicable. This notice does not replace any such terms.
+
+The LLVM compiler wrapper derives from code copyright 2015 Google LLC,
+written by Laszlo Szekeres and Michal Zalewski. Their source notices are retained.
+
+instrument/hashset.h and the associated hash-set implementation retain the
+Copyright 2012 Couchbase, Inc. notice and Apache-2.0 license terms.
+
+The C++ distance calculator is a port credited to Loris Reiff
+<loris.reiff@liblor.ch>; that attribution is retained in its source header.

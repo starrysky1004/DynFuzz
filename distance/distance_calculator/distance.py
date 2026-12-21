@@ -9,6 +9,16 @@ bb_weights = {}
 target_nodes = []
 
 
+def parse_weight(parts):
+  if len(parts) == 1:
+    return 100
+  if len(parts) == 2:
+    weight = int(parts[1])
+    if 0 < weight <= 2147483647:
+      return weight
+  raise ValueError('Target weight must be a positive 32-bit integer; expected name [weight]')
+
+
 class memoize:
   # From https://github.com/S2E/s2e-env/blob/master/s2e_env/utils/memoize.py
 
@@ -192,9 +202,7 @@ if __name__ == '__main__':
 
     else:
 
-      caller = args.dot.split(".")
-      caller = caller[len(caller)-2]
-      print ("Loading cg_distance for function '%s'.." % caller)
+      print ("Loading call-graph distances for CFG '%s'.." % args.dot)
 
       with open(args.cg_distance, 'r') as f:
         for l in f.readlines():
@@ -226,7 +234,7 @@ if __name__ == '__main__':
           if len(parts) >= 1:
             # Parse "file:line weight" format
             target_loc = parts[0]
-            weight = int(parts[1]) if len(parts) >= 2 else 100
+            weight = parse_weight(parts)
             s = target_loc.split("/")
             line = s[len(s) - 1]
             nodes = find_nodes(line)
@@ -250,7 +258,7 @@ if __name__ == '__main__':
         parts = line.split()
         if len(parts) >= 1:
           func_name = parts[0]
-          weight = int(parts[1]) if len(parts) >= 2 else 100
+          weight = parse_weight(parts)
           nodes = find_nodes(func_name)
           target_nodes.append((len(target_nodes), func_name, nodes))
           for target in nodes:

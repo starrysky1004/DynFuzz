@@ -8,7 +8,8 @@ export LLVM_CONFIG="${LLVM_CONFIG:-llvm-config-11}"
 command -v "$LLVM_CONFIG" >/dev/null || { echo "Install LLVM 11 development tools or set LLVM_CONFIG." >&2; exit 1; }
 VERSION="$("$LLVM_CONFIG" --version)"
 [[ "$VERSION" == 11.* ]] || { echo "DynFuzz requires LLVM 11; found $VERSION." >&2; exit 1; }
-export PATH="$("$LLVM_CONFIG" --bindir):$PATH"
+LLVM_BINDIR="$("$LLVM_CONFIG" --bindir)"
+export PATH="$LLVM_BINDIR:$PATH"
 JOBS="${JOBS:-2}"
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "JOBS must be a positive integer." >&2; exit 1; }
 for TOOL in make cmake clang clang++ opt python3; do

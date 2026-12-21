@@ -2,7 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export DYNFUZZ="$ROOT"
-export PATH="$("${LLVM_CONFIG:-llvm-config-11}" --bindir):$PATH"
+LLVM_BINDIR="$("${LLVM_CONFIG:-llvm-config-11}" --bindir)"
+export PATH="$LLVM_BINDIR:$PATH"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dynfuzz smoke.XXXXXX")"
 cleanup() {
   STATUS=$?

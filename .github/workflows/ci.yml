@@ -6,6 +6,9 @@ on:
     branches: [master]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   linux:
     runs-on: ubuntu-22.04
@@ -18,20 +21,41 @@ jobs:
       - name: Install LLVM 11 and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang-11 llvm-11-dev llvm-11-tools binutils-gold cmake libboost-graph-dev libboost-program-options-dev libboost-regex-dev python3-venv
+          sudo apt-get install -y build-essential clang-11 llvm-11-dev llvm-11-tools binutils-gold cmake libboost-graph-dev libboost-program-options-dev libboost-regex-dev python3-venv shellcheck
           python3 -m venv .venv
-          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-dev.txt
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
-      - name: Unit tests
-        run: .venv/bin/python -m unittest discover -s tests -v
-      - name: Shell syntax
-        run: bash -n build.sh tests/smoke.sh distance/gen_distance_orig.sh
+      - name: Static and citation checks
+        run: |
+          ruff check .
+          cffconvert --validate
+          for script in build.sh scripts/*.sh scripts/dynfuzz-distance tests/*.sh examples/multifile/run.sh; do bash -n "$script"; done
+          shellcheck build.sh scripts/*.sh scripts/dynfuzz-distance tests/*.sh examples/multifile/run.sh
       - name: Build core
         run: ./build.sh
-      - name: Native calculator regression tests
+      - name: Regression tests
         run: .venv/bin/python -m unittest discover -s tests -v
       - name: Smoke test
         run: |
           export PATH="$PWD/.venv/bin:$PATH"
           ./tests/smoke.sh
           DYNFUZZ_SMOKE_BACKEND=native ./tests/smoke.sh
+      - name: Multi-file CMake integration
+        run: ./examples/multifile/run.sh
+      - name: Prefix installation
+        run: ./tests/install_smoke.sh
+      - name: LLVM 11 tracing build
+        run: ./tests/tracing_smoke.sh
+  container:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build pinned-base image
+        run: docker build --platform linux/amd64 -t dynfuzz:ci .
+      - name: Non-root container smoke tests
+        run: |
+          docker run --rm --cap-drop=ALL --security-opt no-new-privileges dynfuzz:ci ./tests/smoke.sh
+          docker run --rm --cap-drop=ALL --security-opt no-new-privileges -e DYNFUZZ_SMOKE_BACKEND=native dynfuzz:ci ./tests/smoke.sh

@@ -15,6 +15,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <climits>
 
 namespace po = boost::program_options;
 namespace bo = boost;
@@ -46,6 +47,19 @@ struct cfg_target_info {
 };
 
 static bool is_cg;
+
+static int parse_weight(const std::vector<std::string> &parts) {
+    if (parts.size() == 1) return 100;
+    if (parts.size() == 2) {
+        try {
+            size_t consumed = 0;
+            int value = std::stoi(parts[1], &consumed);
+            if (value > 0 && consumed == parts[1].size()) return value;
+        } catch (const std::exception &) {}
+    }
+    cerr << "Target weight must be a positive 32-bit integer; expected name [weight]\n";
+    exit(1);
+}
 
 static inline std::string node_name(const std::string &name) {
     if (is_cg) {
@@ -155,7 +169,7 @@ void distance(
         } else {
             for (auto &bb_d_entry : bb_distance) {
                 double di = 0.0;
-                int weight = 100;  // default weight
+                int weight = 1;  // Match Python's ordinary callsite anchor weight.
                 // Look up weight for this target
                 auto weight_it = bb_weights.find(bb_d_entry.first);
                 if (weight_it != bb_weights.end()) {
@@ -214,19 +228,12 @@ std::vector<target_node_info> cg_calculation(
         if (line.empty()) continue;
         // Parse "function_name weight" format
         std::vector<std::string> parts;
-        bo::algorithm::split(parts, line, bo::is_any_of(" \t"));
+        bo::algorithm::split(parts, line, bo::is_any_of(" \t"), bo::token_compress_on);
 
         if (parts.empty()) continue;
 
         std::string func_name = parts[0];
-        int weight = 100;  // default weight
-        if (parts.size() >= 2) {
-            try {
-                weight = std::stoi(parts[1]);
-            } catch (...) {
-                weight = 100;
-            }
-        }
+        int weight = parse_weight(parts);
 
         for (auto t : find_nodes(G, func_name)) {
             targets.push_back({t, weight, target_idx});
@@ -289,19 +296,12 @@ std::vector<target_node_info> cfg_calculation(
         if (line.empty()) continue;
         // Parse "file:line weight" format
         std::vector<std::string> parts;
-        bo::algorithm::split(parts, line, bo::is_any_of(" \t"));
+        bo::algorithm::split(parts, line, bo::is_any_of(" \t"), bo::token_compress_on);
 
         if (parts.empty()) continue;
 
         std::string target_loc = parts[0];
-        int weight = 100;  // default weight
-        if (parts.size() >= 2) {
-            try {
-                weight = std::stoi(parts[1]);
-            } catch (...) {
-                weight = 100;
-            }
-        }
+        int weight = parse_weight(parts);
 
         size_t found = target_loc.find_last_of('/');
         if (found != std::string::npos)
@@ -329,7 +329,7 @@ std::ifstream open_file(const std::string &filename) {
 int main(int argc, char *argv[]) {
     po::variables_map vm;
     try {
-        po::options_description desc("DynFuzz distance calculator Port");
+        po::options_description desc("DynFuzz distance calculator");
         desc.add_options()
                 ("help,h", "produce help message")
                 ("dot,d", po::value<std::string>()->required(), "Path to dot-file representing the "
@@ -402,10 +402,7 @@ int main(int argc, char *argv[]) {
         std::ifstream cg_distance_stream = open_file(vm["cg_distance"].as<std::string>());
         std::ifstream cg_callsites_stream = open_file(vm["cg_callsites"].as<std::string>());
 
-        std::vector<std::string> splits;
-        bo::algorithm::split(splits, vm["dot"].as<std::string>(), bo::is_any_of("."));;
-        std::string &caller = splits.end()[-2];
-        cout << "Loading cg_distance for function '" << caller << "'..\n";
+        cout << "Loading call-graph distances for CFG " << vm["dot"].as<std::string>() << "..\n";
         targets = cfg_calculation(graph, targets_stream, cg_distance_stream,
                                   cg_callsites_stream, cg_distance, bb_distance, bb_weights,
                                   cfg_targets);
@@ -413,10 +410,13 @@ int main(int argc, char *argv[]) {
 
     cout << "Calculating static weighted distance..\n";
     std::ofstream outstream(vm["out"].as<std::string>());
+    if (!outstream) { cerr << "Cannot open distance output\n"; return 1; }
     for (std::string line; getline(names, line); ) {
         bo::trim(line);
         distance(graph, line, targets, cfg_targets, outstream, bb_distance, bb_weights);
     }
 
+    outstream.flush();
+    if (!outstream) { cerr << "Failed writing distance output\n"; return 1; }
     return 0;
 }

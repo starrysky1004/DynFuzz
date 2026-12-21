@@ -17,6 +17,29 @@ SPEC.loader.exec_module(PREPROCESSING)
 
 
 class PreprocessingTests(unittest.TestCase):
+    def test_metadata_normalization_preserves_bbtarget_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            original = 'b.c:2 70\na.c:1 100\n'
+            (folder / 'BBtargets.txt').write_text(original)
+            for name in ['BBnames.txt', 'BBcalls.txt', 'Fnames.txt']:
+                (folder / name).write_text('b\na\nb\n')
+            (folder / 'Ftargets.txt').write_text('entry 20\nentry 100\nother 70\n')
+            PREPROCESSING.normalize_metadata(folder)
+            self.assertEqual((folder / 'Ftargets.txt').read_text(), 'entry 100\nother 70\n')
+            self.assertEqual((folder / 'BBnames.txt').read_text(), 'a\nb\n')
+            self.assertEqual((folder / 'BBtargets.txt').read_text(), original)
+
+    def test_cfg_membership_uses_complete_function_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            cfg = folder / 'cfg.foo.dot'
+            cfg.write_text('digraph "CFG for foo" { a; }')
+            args = SimpleNamespace(temporary_directory=folder, python_only=True)
+            with patch.object(PREPROCESSING, 'exec_distance_prog') as calculate:
+                self.assertIsNone(PREPROCESSING.calculate_cfg_distance(args, cfg, {'foobar'}))
+                calculate.assert_not_called()
+
     def test_completed_resume_does_not_recalculate_or_require_old_graphs(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -95,7 +118,7 @@ class PreprocessingTests(unittest.TestCase):
             def calculator(_dot, _targets, output, *_args, **_kwargs):
                 output.write_text('input.c:1,1,0,0\n')
             with patch.object(PREPROCESSING, 'exec_distance_prog', side_effect=calculator):
-                output = PREPROCESSING.calculate_cfg_distance(args, cfg, '{function.part}')
+                output = PREPROCESSING.calculate_cfg_distance(args, cfg, {'function.part'})
             self.assertEqual(output.name, 'function.part.distances.txt')
 
     def test_add_edges_applies_every_line_without_losing_direction(self):
