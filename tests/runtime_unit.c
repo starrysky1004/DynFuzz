@@ -1,5 +1,7 @@
 /* Exercise internal runtime state using synthetic observations, without a target. */
 #define AFL_LIB 1
+/* The production Makefile supplies this path; this harness never uses QEMU. */
+#define BIN_PATH "/unused"
 #include "../afl-2.57b/afl-fuzz.c"
 #include <assert.h>
 

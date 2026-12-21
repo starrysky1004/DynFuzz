@@ -48,6 +48,13 @@ class RuntimeTests(unittest.TestCase):
 @unittest.skipUnless(sys.platform == 'linux' and (ROOT / 'instrument/dynfuzz-clang').exists(),
                      'requires built LLVM instrumentation')
 class InstrumentationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        llvm_config = os.environ.get('LLVM_CONFIG', 'llvm-config-11')
+        bindir = subprocess.check_output([llvm_config, '--bindir'], text=True).strip()
+        cls.environment = os.environ.copy()
+        cls.environment['PATH'] = bindir + os.pathsep + cls.environment.get('PATH', '')
+
     def test_version_probe_does_not_link_runtime_object(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -55,7 +62,7 @@ class InstrumentationTests(unittest.TestCase):
             captured = work / 'arguments.json'
             compiler.write_text('#!/usr/bin/env python3\nimport json, os, sys\nwith open(os.environ["CAPTURE_ARGUMENTS"], "w") as stream: json.dump(sys.argv[1:], stream)\n')
             compiler.chmod(0o755)
-            environment = os.environ.copy()
+            environment = self.environment.copy()
             environment.update(AFL_CC=str(compiler), CAPTURE_ARGUMENTS=str(captured))
             result = subprocess.run([str(ROOT / 'instrument/dynfuzz-clang'), '-v'],
                                     env=environment, capture_output=True, text=True)
@@ -72,15 +79,15 @@ class InstrumentationTests(unittest.TestCase):
             target = work / 'targets'
             command = [str(ROOT / 'instrument/dynfuzz-clang'), '-g', '-O0', '-c', str(source),
                        '-targets=' + str(target), '-outdir=' + str(work), '-o', str(work / 'subject.o')]
-            result = subprocess.run(command, capture_output=True, text=True)
+            result = subprocess.run(command, env=self.environment, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('Cannot open target file', result.stdout + result.stderr)
             for text in ['', 'subject.c:1 0', 'subject.c:1 bad', 'subject.c:1 100\nsubject.c:1 20']:
                 target.write_text(text)
-                result = subprocess.run(command, capture_output=True, text=True)
+                result = subprocess.run(command, env=self.environment, capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0, text)
             target.write_text('# comment\nsubject.c:1\t 100 # priority\n')
-            result = subprocess.run(command, capture_output=True, text=True)
+            result = subprocess.run(command, env=self.environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('main 100', (work / 'Ftargets.txt').read_text())
 
