@@ -6,9 +6,6 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Release" CACHE
         STRING "Choose the type of build." FORCE)
 endif()
-set(CMAKE_CXX_FLAGS "-Wall -Wextra")
-set(CMAKE_CXX_FLAGS_DEBUG "-g")
-set(CMAKE_CXX_FLAGS_RELEASE "-O2 -march=native")
 
 
 find_package(Boost CONFIG
@@ -17,6 +14,8 @@ find_package(Boost CONFIG
     )
 
 set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(distance.bin distance.bin.cc)
+target_compile_options(distance.bin PRIVATE -Wall -Wextra)
 target_link_libraries(distance.bin ${Boost_LIBRARIES})

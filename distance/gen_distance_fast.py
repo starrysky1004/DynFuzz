@@ -6,6 +6,8 @@ version by default, so that it's much faster.
 """
 import argparse
 import multiprocessing as mp
+import re
+import shlex
 import sys
 import subprocess
 from argparse import ArgumentTypeError as ArgTypeErr
@@ -23,12 +25,8 @@ DIST_PY  = PROJ_ROOT / "distance/distance_calculator/distance.py"
 
 
 def _log_line(log_p, text):
-    with log_p.open("a") as f:
+    with log_p.open("a", encoding="utf-8") as f:
         f.write(text.rstrip() + "\n")
-
-
-def _log_cmd(log_p, cmd):
-    _log_line(log_p, f"$ {' '.join(str(c) for c in cmd)}")
 
 
 def next_step(args):
@@ -60,7 +58,7 @@ def abort(args):
 def remove_repeated_lines(in_path, out_path):
     lines_seen = set()
     with out_path.open("w") as out, in_path.open("r") as in_f:
-        for line in in_f.readlines():
+        for line in in_f:
             if line not in lines_seen:
                 out.write(line)
                 lines_seen.add(line)
@@ -133,8 +131,8 @@ def exec_distance_prog(dot, targets, out, names, cg_distance=None,
             called functions.
         py_version: If true, the python version is used.
     """
-    prog = DIST_BIN if not py_version else DIST_PY
-    cmd = [prog,
+    cmd = [sys.executable, DIST_PY] if py_version else [DIST_BIN]
+    cmd += [
            "-d", dot,
            "-t", targets,
            "-o", out,
@@ -143,108 +141,92 @@ def exec_distance_prog(dot, targets, out, names, cg_distance=None,
         cmd.extend(["-c", cg_distance,
                     "-s", cg_callsites])
     pipe = subprocess.PIPE
-    r = subprocess.run(cmd, stdout=pipe, stderr=pipe, check=True)
+    r = subprocess.run(cmd, stdout=pipe, stderr=pipe)
     if log_p is not None:
-        _log_cmd(log_p, cmd)
-        if r.stdout:
-            _log_line(log_p, r.stdout.decode(errors="replace"))
-        if r.stderr:
-            _log_line(log_p, r.stderr.decode(errors="replace"))
+        _log_line(log_p, f"$ {shlex.join(str(item) for item in cmd)}\n"
+                  + r.stdout.decode(errors="replace") + r.stderr.decode(errors="replace"))
+    r.check_returncode()
     return r
 
 
 def dd_cleanup(cfg):
-    cmd = fr"""
-    awk '!a[$0]++' {cfg} > {cfg}.smaller.dot;
-    mv {cfg}.smaller.dot {cfg};
-    sed -i s/\\\\\"//g {cfg};
-    sed -i 's/\[.\"]//g' {cfg};
-    sed -i 's/\(^\s*[0-9a-zA-Z_]*\):[a-zA-Z0-9]*\( -> \)/\1\2/g' {cfg}
-    """
-    subprocess.run(cmd, shell=True)
+    # Normalize LLVM's record labels directly; paths never enter a shell.
+    text = cfg.read_text(encoding="utf-8")
+    text = "".join(dict.fromkeys(text.splitlines(keepends=True)))
+    text = re.sub(r'\[."]', '', text.replace('\\"', ''))
+    text = re.sub(r'(?m)^(\s*[0-9a-zA-Z_]*):[a-zA-Z0-9]*( -> )', r'\1\2', text)
+    cfg.write_text(text, encoding="utf-8")
 
 
-def merge_distance_files(cfg_cg_path, output):
-    with output.open('w') as f:
-        for dist in cfg_cg_path.glob("*.distances.txt"):
-            with dist.open("r") as df:
-                f.write(df.read())
+def merge_distance_files(distances, output):
+    # Merge only files produced by this run, never leftover CFG results.
+    temporary = output.with_suffix(output.suffix + ".tmp")
+    try:
+        with temporary.open('w', encoding="utf-8") as stream:
+            for dist in sorted(distances):
+                stream.write(dist.read_text(encoding="utf-8"))
+        if not temporary.stat().st_size:
+            raise ValueError("No reachable target distances were generated; check targets and debug locations.")
+        temporary.replace(output)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def calculate_callgraph_distance(args):
+    print(f"({STEP}) Computing distance for callgraph")
+    metadata = args.temporary_directory
+    output = metadata / "callgraph.distance.txt"
+    output.unlink(missing_ok=True)
+    log_p = metadata / f"step{STEP}.log"
+    try:
+        exec_distance_prog(metadata / DOT_DIR_NAME / CALLGRAPH_NAME,
+                           metadata / "Ftargets.txt", output, metadata / "Fnames.txt",
+                           py_version=args.python_only, log_p=log_p)
+    except subprocess.CalledProcessError:
+        abort(args)
+    if not output.exists() or not output.stat().st_size:
+        _log_line(log_p, "No call-graph distances were generated; check the target locations.")
+        abort(args)
+    next_step(args)
+
+
+def calculate_cfg_distance(args, cfg, callgraph_dot):
+    metadata = args.temporary_directory
+    log_p = metadata / f"step{STEP}.log"
+    if cfg.stat().st_size == 0:
+        _log_line(log_p, f"Skip empty CFG: {cfg}")
+        return None
+    dd_cleanup(cfg)
+    name = cfg.name[len("cfg."):-len(".dot")]
+    if name not in callgraph_dot:
+        _log_line(log_p, f"Skip CFG not in callgraph: {cfg}")
+        return None
+    output = cfg.parent / (name + ".distances.txt")
+    output.unlink(missing_ok=True)
+    exec_distance_prog(cfg, metadata / "BBtargets.txt", output, metadata / "BBnames.txt",
+                       metadata / "callgraph.distance.txt", metadata / "BBcalls.txt",
+                       py_version=args.python_only, log_p=log_p)
+    return output if output.exists() else None
 
 
 def calculating_distances(args):
     dot_files = args.temporary_directory / DOT_DIR_NAME
-    bbcalls = args.temporary_directory / "BBcalls.txt"
-    bbnames = args.temporary_directory / "BBnames.txt"
-    fnames = args.temporary_directory / "Fnames.txt"
-    bbtargets = args.temporary_directory / "BBtargets.txt"
-    ftargets = args.temporary_directory / "Ftargets.txt"
     callgraph = dot_files / CALLGRAPH_NAME
-    callgraph_distance = args.temporary_directory / "callgraph.distance.txt"
-
     if STEP == 1:
-        print(f"({STEP}) Computing distance for callgraph")
-        log_p = args.temporary_directory / f"step{STEP}.log"
-        try:
-            r = exec_distance_prog(
-                    callgraph,
-                    ftargets,
-                    callgraph_distance,
-                    fnames,
-                    py_version=args.python_only,
-                    log_p=log_p)
-        except subprocess.CalledProcessError as err:
-            with log_p.open("w") as f:
-                f.write(err.stderr.decode())
-            abort(args)
-        if not callgraph_distance.exists():
-            with log_p.open("w") as f:
-                f.write(r.stdout.decode())
-                f.write(r.stderr.decode())
-            abort(args)
-        next_step(args)
-
-    with callgraph.open("r") as f:
-        callgraph_dot = f.read()
-
-    # Helper
-    def calculate_cfg_distance_from_file(cfg: Path):
-        log_p = args.temporary_directory / f"step{STEP}.log"
-        if cfg.stat().st_size == 0:
-            _log_line(log_p, f"Skip empty CFG: {cfg}")
-            return
-        dd_cleanup(cfg)     # for python version
-        name = cfg.name.split('.')[-2]
-        if name not in callgraph_dot:
-            _log_line(log_p, f"Skip CFG not in callgraph: {cfg}")
-            return
-        outname = name + ".distances.txt"
-        outpath = cfg.parent / outname
-        exec_distance_prog(
-                cfg,
-                bbtargets,
-                outpath,
-                bbnames,
-                callgraph_distance,
-                bbcalls,
-                py_version=args.python_only,
-                log_p=log_p)
+        calculate_callgraph_distance(args)
+    callgraph_dot = callgraph.read_text(encoding="utf-8")
     print(f"({STEP}) Computing distance for control-flow graphs (this might "
           "take a while)")
-    with ThreadPoolExecutor(max_workers=mp.cpu_count()) as executor:
-        results = executor.map(calculate_cfg_distance_from_file,
-                               dot_files.glob("cfg.*.dot"))
-
     try:
-        for r in results: pass  # forward Exceptions
-    except subprocess.CalledProcessError as err:
-        log_p = args.temporary_directory / f"step{STEP}.log"
-        with log_p.open("w") as f:
-            f.write(err.stderr.decode())
+        with ThreadPoolExecutor(max_workers=mp.cpu_count()) as executor:
+            results = list(executor.map(lambda cfg: calculate_cfg_distance(args, cfg, callgraph_dot),
+                                        sorted(dot_files.glob("cfg.*.dot"))))
+    except subprocess.CalledProcessError:
         abort(args)
 
     print(f"({STEP}) Done computing distance for CFG")
     merge_distance_files(
-            dot_files,
+            [result for result in results if result is not None],
             args.temporary_directory / "distance.cfg.txt")
     next_step(args)
 
@@ -256,10 +238,10 @@ def done(args):
 ----------[DONE]----------
 
 Now, you may wish to compile your sources with
-CC=\"{PROJ_ROOT}/instrument/dynfuzz-clang\"
-CXX=\"{PROJ_ROOT}/instrument/dynfuzz-clang++\"
-CFLAGS=\"$CFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\"
-CXXFLAGS=\"$CXXFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\"
+CC={shlex.quote(str(PROJ_ROOT / 'instrument/dynfuzz-clang'))}
+CXX={shlex.quote(str(PROJ_ROOT / 'instrument/dynfuzz-clang++'))}
+Distance configuration: {args.temporary_directory / 'distance.cfg.txt'}
+Pass this file to the compiler wrapper with -distance=/absolute/path/distance.cfg.txt.
 
 --------------------------
 """)
@@ -268,7 +250,7 @@ CXXFLAGS=\"$CXXFLAGS -distance=$(readlink -e $TMPDIR/distance.cfg.txt)\"
 # -- Argparse --
 def is_path_to_dir(path):
     """Returns Path object when path is an existing directory"""
-    p = Path(path)
+    p = Path(path).resolve()
     if not p.exists():
         raise ArgTypeErr("path doesn't exist")
     if not p.is_dir():
@@ -297,6 +279,14 @@ def main():
                         help="Use the python version for distance calculation")
     args = parser.parse_args()
 
+    for name in ["BBtargets.txt", "BBnames.txt", "BBcalls.txt", "Ftargets.txt", "Fnames.txt"]:
+        if not (args.temporary_directory / name).is_file():
+            parser.error(f"Missing preprocessing metadata: {args.temporary_directory / name}")
+    if not (args.temporary_directory / DOT_DIR_NAME).is_dir():
+        parser.error(f"Missing CFG directory: {args.temporary_directory / DOT_DIR_NAME}")
+    if not args.python_only and not DIST_BIN.is_file():
+        parser.error("Native distance calculator is not built. Run ./build.sh or use --python-only.")
+
     # Additional sanity checks
     binaries = list(args.binaries_directory.glob("*.0.0.*.bc"))
     if len(binaries) == 0:
@@ -311,11 +301,16 @@ def main():
             parser.error(f"Couldn't find bytecode for fuzzer {args.fuzzer_name} "
                          f"in folder {args.binaries_directory}.")
 
-    STEP = get_resume(args)
-    if not STEP:
-        construct_callgraph(args, binaries),
-    calculating_distances(args),
-    done(args)
+    try:
+        STEP = get_resume(args)
+        if STEP not in {0, 1, 2, 3}:
+            raise ValueError(f"Invalid resume step: {STEP}; use a fresh metadata directory.")
+        if not STEP:
+            construct_callgraph(args, binaries)
+        calculating_distances(args)
+        done(args)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
 
 
 if __name__ == '__main__':

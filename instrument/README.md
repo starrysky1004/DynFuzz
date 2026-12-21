@@ -1,147 +1,75 @@
-# DynFuzz instrumentation (LLVM-based)
+# DynFuzz LLVM instrumentation
 
-The code in this directory allows you to instrument programs for DynFuzz.
-AFL's new *trace-pc-guard* mode is not supported currently.
+This directory provides the compiler wrappers, LLVM pass, and instrumented
+program runtime. The supported configuration is Linux x86-64 with LLVM/Clang
+11. Follow the [root README](../README.md) to install dependencies and build
+all components with `./build.sh`.
 
-## How to use
+## Build and use
 
-You need to have clang installed on your system.
-You should also make sure that the `llvm-config` tool is in your path
-(or pointed to via `LLVM_CONFIG` in the environment).
+For an instrumentation-only rebuild, first build `afl-2.57b/` and select the
+same LLVM 11 toolchain used for the subject program:
 
-Unfortunately, some systems that do have clang come without llvm-config or the
-LLVM development headers; one example of this is FreeBSD. FreeBSD users will
-also run into problems with clang being built statically and not being able to
-load modules (you'll see "Service unavailable" when loading `dynfuzz-pass.so`).
-
-To solve all your problems, you can grab pre-built binaries for your OS from:
-
-  http://llvm.org/releases/download.html
-
-...and then put the `bin/` directory from the tarball at the beginning of your
-`$PATH` when compiling the feature and building packages later on. You don't need
-to be root for that.
-
-To build the instrumentation itself, type `make`. This will generate binaries
-called `dynfuzz-clang` and `dynfuzz-clang++` in current directory. For compatibility
-there are also `afl-clang-fast` (symlink to `dynfuzz-clang`) and `afl-clang-fast++`
-(symlink to `dynfuzz-clang++`).
-Once this is done, you can instrument third-party code in a way similar to the standard
-operating mode of AFL, e.g.:
-```bash
-CC=/path/to/dynfuzz-clang ./configure #[...options...]#
-make
-```
-Be sure to also include CXX set to `dynfuzz-clang++` for C++ code.
-
-The tool honors roughly the same environmental variables as afl-gcc (see
-`afl-2.57b/docs/env_variables.txt`). This includes `AFL_INST_RATIO`, `AFL_USE_ASAN`,
-`AFL_HARDEN`, and `AFL_DONT_OPTIMIZE`.
-
-## Incomplete CG and CFGs
-
-In some cases, the CG and CFGs are that LLVM produces are incomplete
-due to register-indirect jumps or calls. In this case, we may need to
-add edges manually.
-
-Firstly, re-compile `dynfuzz-clang.c` with `DYNFUZZ_TRACING=1`, e.g.
-```bash
-cd ./instrument
-make clean all DYNFUZZ_TRACING=1
+```sh
+export LLVM_CONFIG="${LLVM_CONFIG:-llvm-config-11}"
+export PATH="$("$LLVM_CONFIG" --bindir):$PATH"
+make -C instrument LLVM_CONFIG="$LLVM_CONFIG" CC=clang CXX=clang++
 ```
 
-Secondly, run target to trace the executed CG and CFG edges
-with environment variable `DYNFUZZ_PROFILER_FILE` set, e.g.
-```bash
-export DYNFUZZ_PROFILER_FILE="<your-file>"
+The main outputs are `dynfuzz-clang`, `dynfuzz-clang++`, `dynfuzz-pass.so`, and
+`dynfuzz-runtime.o`. Compatibility links `afl-clang-fast` and
+`afl-clang-fast++` invoke the same wrappers. The optional 32-bit runtime may
+fail to build when multilib headers are unavailable; 32-bit operation is not
+part of the supported release configuration.
+
+Use an absolute wrapper path when configuring a subject:
+
+```sh
+export DYNFUZZ=/absolute/path/to/DynFuzz
+export CC="$DYNFUZZ/instrument/dynfuzz-clang"
+export CXX="$DYNFUZZ/instrument/dynfuzz-clang++"
 ```
 
-Finally, add edges with `../distance/add_edges.py`.
+The wrapper forwards `-targets=...`, `-outdir=...`, and `-distance=...` to the
+LLVM pass. The preprocessing and distance-instrumented builds are separate
+steps; see the complete benign example in [tests/smoke.sh](../tests/smoke.sh).
+Native LLVM `trace-pc-guard` instrumentation is not supported by this pass.
 
-## Feature #1: deferred instrumentation
+AFL options such as `AFL_INST_RATIO`, `AFL_USE_ASAN`, `AFL_HARDEN`, and
+`AFL_DONT_OPTIMIZE` are retained. `AFL_CC` and `AFL_CXX` override the underlying
+compiler; they must still select the matching LLVM major version.
 
-AFL tries to optimize performance by executing the targeted binary just once,
-stopping it just before `main()`, and then cloning this "master" process to get
-a steady supply of targets to fuzz.
+## Deferred initialization and persistent mode
 
-Although this approach eliminates much of the OS-, linker- and libc-level
-costs of executing the program, it does not always help with binaries that
-perform other time-consuming initialization steps - say, parsing a large config
-file before getting to the fuzzed data.
+The AFL-compatible `__AFL_INIT()` and `__AFL_LOOP(iteration_count)` interfaces
+remain available. Initialization must happen before input consumption and
+before creating threads, timers, sockets, or other state that cannot safely be
+cloned by the forkserver. Persistent targets must reset their application
+state between inputs. These modes need subject-specific validation; the core
+smoke test exercises the ordinary forkserver path.
 
-In such cases, it's beneficial to initialize the forkserver a bit later, once
-most of the initialization work is already done, but before the binary attempts
-to read the fuzzed input and parse it; in some cases, this can offer a 10x+
-performance gain. You can implement delayed initialization in LLVM mode in a
-fairly simple way.
+## Experimental tracing and explicit graph edits
 
-First, find a suitable location in the code where the delayed cloning can
-take place. This needs to be done with *extreme* care to avoid breaking the
-binary. In particular, the program will probably malfunction if you select
-a location after:
+`make -C instrument clean all DYNFUZZ_TRACING=1` enables the optional profiler.
+Recompile the subject after changing this build option. Set
+`DYNFUZZ_PROFILER_FILE` to a writable output path to record observations.
+The profiler uses process-global state and is intended for single-threaded
+diagnostics. The ordinary fuzzing build leaves it disabled.
 
-  - The creation of any vital threads or child processes - since the forkserver
-    can't clone them easily.
+Trace records have the form `[BB]: location` and are emitted for newly observed
+consecutive block-hash pairs. They are not an edge file for `add_edges.py`.
+Graph edits require an explicitly prepared file in this format:
 
-  - The initialization of timers via `setitimer()` or equivalent calls.
-
-  - The creation of temporary files, network sockets, offset-sensitive file
-    descriptors, and similar shared-state resources - but only provided that
-    their state meaningfully influences the behavior of the program later on.
-
-  - Any access to the fuzzed input, including reading the metadata about its
-    size.
-
-With the location selected, add this code in the appropriate spot:
-
-```c
-#ifdef __AFL_HAVE_MANUAL_CONTROL
-  __AFL_INIT();
-#endif
+```text
+source -> destination
+source -> destination_one destination_two
 ```
 
-You don't need the `#ifdef` guards, but including them ensures that the program will
-keep working normally when compiled with a tool other than `dynfuzz-clang` / `afl-clang-fast`.
+Pass function names for a call graph, or `basename.c:line` names for a CFG:
 
-Finally, recompile the program with `dynfuzz-clang` - and you should be all set!
-
-## Feature #2: persistent mode
-
-Some libraries provide APIs that are stateless, or whose state can be reset in
-between processing different input files. When such a reset is performed, a
-single long-lived process can be reused to try out multiple test cases,
-eliminating the need for repeated `fork()` calls and the associated OS overhead.
-
-The basic structure of the program that does this would be:
-
-```c
-  while (__AFL_LOOP(1000)) {
-
-    /* Read input data. */
-    /* Call library code to be fuzzed. */
-    /* Reset state. */
-
-  }
-
-  /* Exit normally */
+```sh
+python3 distance/add_edges.py -d /path/to/graph.dot -e /path/to/edges.txt
 ```
 
-The numerical value specified within the loop controls the maximum number
-of iterations before AFL will restart the process from scratch. This minimizes
-the impact of memory leaks and similar glitches; 1000 is a good starting point,
-and going much higher increases the likelihood of hiccups without giving you
-any real performance benefits.
-
-A more detailed template is shown in `afl-2.57b/experimental/persistent_demo/`.
-Similarly to the previous mode, the feature works only with `dynfuzz-clang` / `afl-clang-fast`;
-`#ifdef` guards can be used to suppress it when using other compilers.
-
-Note that as with the previous mode, the feature is easy to misuse; if you
-do not fully reset the critical state, you may end up with false positives or
-waste a whole lot of CPU power doing nothing useful at all. Be particularly
-wary of memory leaks and of the state of file descriptors.
-
-PS. Because there are task switches still involved, the mode isn't as fast as
-"pure" in-process fuzzing offered, say, by LLVM's LibFuzzer; but it is a lot
-faster than the normal `fork()` model, and compared to in-process fuzzing,
-should be a lot more robust.
+The helper preserves edge direction and ignores names absent from the graph.
+Validate manually added edges against the subject before recomputing distances.

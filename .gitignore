@@ -4,6 +4,7 @@ __pycache__/
 *.so
 *.swp
 *.backup*
+*.bak
 .venv/
 .env
 build/

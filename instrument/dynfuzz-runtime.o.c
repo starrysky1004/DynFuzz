@@ -30,7 +30,7 @@
 /* This enables tracing of the executed CG and CFG edges when set to 1.
    In some cases, the CG and CFGs are that LLVM produces are incomplete
    due to register-indirect jumps or calls.
-   To add edges use script/add_edges.py.
+   To add explicitly supplied edges, use distance/add_edges.py.
    Don't forget to set environment variable DYNFUZZ_PROFILER_FILE.
    
    $ export DYNFUZZ_PROFILER_FILE=<your-file> */
@@ -45,7 +45,7 @@
 /* Variables for profiling */
 hashset_t edgeSet;
 static FILE* filefd = NULL;
-static char edgeStr[1024];
+static u32 previous_bb_hash;
 
 static const unsigned int prime_1 = 73;
 static const unsigned int prime_2 = 5009;
@@ -454,13 +454,14 @@ int hashset_is_member(hashset_t set, void *item)
 
 inline __attribute__((always_inline))
 void writeBB(const char* bbname) {
-    strcat(edgeStr, bbname);
-    size_t cksum=(size_t)hash32(bbname, strlen(edgeStr), 0xa5b35705);
+    u32 current_hash = hash32(bbname, strlen(bbname), 0xa5b35705);
+    u32 edge_hashes[2] = {previous_bb_hash, current_hash};
+    size_t cksum = hash32(edge_hashes, sizeof(edge_hashes), 0xa5b35705);
     if(!hashset_is_member(edgeSet,(void*)cksum)) {
         fprintf(filefd, "[BB]: %s\n", bbname);
         hashset_add(edgeSet, (void*)cksum);
     }
-    strcpy(edgeStr, bbname);
+    previous_bb_hash = current_hash;
     fflush(filefd);
 }
 
@@ -473,8 +474,13 @@ void llvm_profiling_call(const char* bbname) {
     } else if (getenv("DYNFUZZ_PROFILER_FILE")) {
         filefd = fopen(getenv("DYNFUZZ_PROFILER_FILE"), "a+");
         if (filefd != NULL) {
-            strcpy(edgeStr, "START");
             edgeSet = hashset_create();
+            if (edgeSet == NULL) {
+                fclose(filefd);
+                filefd = NULL;
+                return;
+            }
+            previous_bb_hash = hash32("START", 5, 0xa5b35705);
             fprintf(filefd, "--------------------------\n");
             writeBB(bbname);
         }

@@ -1,5 +1,6 @@
 """Check the public naming contract and archived frontend configuration."""
 import ast
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_tracked_text_and_commit_messages_are_english(self):
+        chinese = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]')
+        tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT)
+        for name in tracked.decode('utf-8').split('\0'):
+            if not name:
+                continue
+            try:
+                text = (ROOT / name).read_text(encoding='utf-8')
+            except UnicodeError:
+                continue  # Upstream binary fixtures are not source text.
+            self.assertIsNone(chinese.search(text), name)
+        messages = subprocess.check_output(['git', 'log', '--all', '--format=%B'], cwd=ROOT).decode('utf-8')
+        self.assertIsNone(chinese.search(messages), 'commit messages')
+
     def test_smoke_checker_accepts_afl_padded_fields(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)

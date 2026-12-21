@@ -13,7 +13,7 @@
 
 VERSION     = $(shell grep '^\#define VERSION ' ../afl-2.57b/config.h | cut -d '"' -f2)
 
-LLVM_CONFIG ?= llvm-config
+LLVM_CONFIG ?= llvm-config-11
 
 CFLAGS      ?= -O3 -funroll-loops
 CFLAGS      += -Wall -D_FORTIFY_SOURCE=2 -g -Wno-pointer-sign -DVERSION=\"$(VERSION)\"
@@ -47,6 +47,9 @@ ifeq "$(origin CC)" "default"
 endif
 
 PROGS = dynfuzz-clang dynfuzz-pass.so dynfuzz-runtime.o dynfuzz-runtime-32.o dynfuzz-runtime-64.o
+COMM_HDR = ../afl-2.57b/config.h ../afl-2.57b/types.h ../afl-2.57b/debug.h ../afl-2.57b/alloc-inl.h
+
+.PHONY: all test_deps test_build all_done clean
 
 all: test_deps $(PROGS) test_build all_done
 
@@ -59,23 +62,23 @@ test_deps:
 	@test -f ../afl-2.57b/afl-showmap || ( echo "[-] Oops, can't find '../afl-2.57b/afl-showmap'. Be sure to compile AFL first."; exit 1 )
 	@echo "[+] All set and ready to build."
 
-dynfuzz-clang: dynfuzz-clang.c | test_deps
+dynfuzz-clang: dynfuzz-clang.c $(COMM_HDR) | test_deps
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
 	ln -sf dynfuzz-clang    dynfuzz-clang++
 	ln -sf dynfuzz-clang    afl-clang-fast
 	ln -sf afl-clang-fast afl-clang-fast++
 
-dynfuzz-pass.so: dynfuzz-pass.so.cc | test_deps
+dynfuzz-pass.so: dynfuzz-pass.so.cc $(COMM_HDR) | test_deps
 	$(CXX) $(CLANG_CFL) -shared $< -o $@ $(CLANG_LFL)
 
-dynfuzz-runtime.o: dynfuzz-runtime.o.c | test_deps
+dynfuzz-runtime.o: dynfuzz-runtime.o.c $(COMM_HDR) hashset.h ../afl-2.57b/hash.h | test_deps
 	$(CC) $(CFLAGS) -fPIC -c $< -o $@
 
-dynfuzz-runtime-32.o: dynfuzz-runtime.o.c | test_deps
+dynfuzz-runtime-32.o: dynfuzz-runtime.o.c $(COMM_HDR) hashset.h ../afl-2.57b/hash.h | test_deps
 	@printf "[*] Building 32-bit variant of dynfuzz runtime (-m32)... "
 	@$(CC) $(CFLAGS) -m32 -fPIC -c $< -o $@ 2>/dev/null; if [ "$$?" = "0" ]; then echo "success!"; else echo "failed (that's fine)"; fi
 
-dynfuzz-runtime-64.o: dynfuzz-runtime.o.c | test_deps
+dynfuzz-runtime-64.o: dynfuzz-runtime.o.c $(COMM_HDR) hashset.h ../afl-2.57b/hash.h | test_deps
 	@printf "[*] Building 64-bit variant of dynfuzz runtime (-m64)... "
 	@$(CC) $(CFLAGS) -m64 -fPIC -c $< -o $@ 2>/dev/null; if [ "$$?" = "0" ]; then echo "success!"; else echo "failed (that's fine)"; fi
 

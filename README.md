@@ -1,5 +1,7 @@
 # DynFuzz
 
+[![Core build and smoke test](https://github.com/starrysky1004/DynFuzz/actions/workflows/ci.yml/badge.svg)](https://github.com/starrysky1004/DynFuzz/actions/workflows/ci.yml)
+
 DynFuzz is a multi-target directed greybox fuzzer built on [American Fuzzy Lop (AFL)](https://lcamtuf.coredump.cx/afl/) and the directed-fuzzing infrastructure of [AFLGo](https://github.com/aflgo/aflgo). It combines weighted compile-time distances with target-specific execution feedback and adaptive seed-energy scheduling.
 
 The project preserves upstream copyright and license notices. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
@@ -22,25 +24,26 @@ On Ubuntu 22.04:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y build-essential clang-11 llvm-11-dev llvm-11-tools binutils-gold cmake libboost-graph-dev libboost-program-options-dev libboost-regex-dev python3-venv
+sudo apt-get install -y git build-essential clang-11 llvm-11-dev llvm-11-tools binutils-gold cmake libboost-graph-dev libboost-program-options-dev libboost-regex-dev python3-venv
 git clone https://github.com/starrysky1004/DynFuzz.git
 cd DynFuzz
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
 ./build.sh
 ```
 
-The build script uses installed dependencies; it does not install packages, invoke sudo, or change system settings. Set `LLVM_CONFIG` to an LLVM 11 `llvm-config` path if it is not named `llvm-config-11`. Set `JOBS` to control build parallelism.
+The build script uses installed dependencies; it does not install packages, invoke sudo, or change system settings. It checks the platform, LLVM/Clang versions, Python dependencies, and required tools before compiling. Set `LLVM_CONFIG` to an LLVM 11 `llvm-config` path if it is not named `llvm-config-11`. Set `JOBS` to a positive integer to control build parallelism. Keep the virtual environment active for preprocessing and tests.
 
 ## Verify the build
 
 ```sh
 python3 -m unittest discover -s tests -v
 ./tests/smoke.sh
+DYNFUZZ_SMOKE_BACKEND=native ./tests/smoke.sh
 ```
 
-The smoke test uses a small, non-crashing program. It checks target extraction, graph-distance generation, recompilation, edge coverage, and dynamic target loading during a bounded fuzzing run. It uses an isolated temporary directory and does not change kernel settings. CI runs the core build and these checks on Linux.
+The smoke test uses a small, non-crashing program. It checks target extraction, graph-distance generation, recompilation, edge coverage, and dynamic target loading during a bounded fuzzing run. It uses an isolated temporary directory, including a path with spaces, and does not change kernel settings. The default backend is Python; the second command checks the native calculator through the compatibility shell entry point. CI runs both on Ubuntu 22.04 with LLVM 11, along with the regression tests. Native calculator and sanitizer tests require a Linux build/compiler and are skipped when unavailable.
 
 ## Directed-fuzzing workflow
 
@@ -48,12 +51,13 @@ Set the project root and toolchain:
 
 ```sh
 export DYNFUZZ="$PWD"
-export PATH="$(llvm-config-11 --bindir):$PATH"
+export LLVM_CONFIG="${LLVM_CONFIG:-llvm-config-11}"
+export PATH="$("$LLVM_CONFIG" --bindir):$PATH"
 export CC="$DYNFUZZ/instrument/dynfuzz-clang"
 export CXX="$DYNFUZZ/instrument/dynfuzz-clang++"
 ```
 
-1. Create `metadata/BBtargets.txt` containing `basename.c:line [weight]` entries. Missing weights default to 100. Use positive weights, unique locations, and consistent source/debug paths. A file can contain comments beginning with `#`. Preserve its order between compilation and execution; target indices refer to this order.
+1. Create a fresh `metadata/` directory and `metadata/BBtargets.txt` containing `basename.c:line [weight]` entries. Missing weights default to 100. Use positive weights, unique locations, and consistent source/debug paths. A file can contain comments beginning with `#`. Preserve its order between compilation and execution; target indices refer to this order.
 2. Compile with debug information and the target-extraction options `-targets=/absolute/path/BBtargets.txt -outdir=/absolute/path/metadata`. Retain LTO bitcode using `-flto -fuse-ld=gold -Wl,-plugin-opt=save-temps`.
 3. Compute distances with `python3 distance/gen_distance_fast.py /absolute/path/binaries /absolute/path/metadata executable-name --python-only`. Omit `--python-only` to use the compiled calculator. Ordinary CFG callsite anchors historically have different defaults in the Python and C++ calculators (1 and 100); keep the chosen backend fixed for a comparison.
 4. Rebuild the same sources with `-distance=/absolute/path/metadata/distance.cfg.txt`. The included smoke script is a complete example for a single-source program. Adapt the two compilation stages to the subject's own build system for larger projects.
@@ -68,9 +72,16 @@ export DYNFUZZ_BBTARGETS=/absolute/path/metadata/BBtargets.txt
 
 The current shared-memory layout has capacity for 1,000 targets. Use the same target file and matching instrumentation; do not mix distance metadata or binaries from other builds. Inspect `dynamic_weight_debug.log` to verify target loading. Missing target files disable adaptive target weighting rather than silently supplying useful target feedback.
 
+## Troubleshooting
+
+- **LLVM version or plugin errors:** use LLVM 11 for `clang`, `clang++`, `opt`, and `llvm-config`; keep its `bin/` directory first in `PATH` when compiling subjects and generating graphs. A successful `build.sh` does not change the calling shell's `PATH`.
+- **Python imports fail:** activate `.venv` and run `python3 -m pip install -r requirements.txt`. Python distance calculations use the interpreter running the preprocessing script.
+- **Metadata is missing or no distances are generated:** check that the extraction build used debug information and produced the `BB*.txt`, `F*.txt`, and `dot-files/` metadata. Confirm that target lines exist in the generated CFGs. Failed preprocessing exits with an error and writes step logs; an empty distance configuration is not a successful result.
+- **Retrying preprocessing:** `state-fast` records completed steps for retrying the same metadata. Use a new metadata directory after changing source, targets, or compilation flags. Completed runs remove this state file. `distance/gen_distance_orig.sh` is a compatibility wrapper around the same implementation and falls back to Python if the native calculator has not been built.
+
 ## Runtime behavior and output
 
-Compile-time distances are fixed during a campaign. Runtime state combines a smoothed coverage-success statistic, periodically halved recent-efficiency counters, and a 100-observation distance history. The current scheduler also uses target priorities when associating feedback, target-hit information when attributing crashes, and explicit triggered/low-priority/stagnation policies. This release retains the repository's current scheduler rather than silently replacing it with an older paper specification. Implementation constants are in `afl-2.57b/config.h`.
+Compile-time distances are fixed during a campaign. Runtime state combines a smoothed coverage-success statistic, periodically halved recent-efficiency counters, and a 100-observation distance history. The scheduler also uses target priorities when associating feedback, target-hit information when attributing crashes, and explicit triggered/low-priority/stagnation policies. Implementation constants are in `afl-2.57b/config.h`.
 
 Outputs use the AFL directory conventions: `queue/`, `crashes/`, `hangs/`, `fuzzer_stats`, and `plot_data`. Additional target-weight diagnostics are implementation-specific; consult their headers. AFL's `unique_crashes` is a trace-based counter, not a root-cause-distinct defect count. No model service or external inference is required by the core.
 

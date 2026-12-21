@@ -2,8 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export DYNFUZZ="$ROOT"
-export PATH="$(${LLVM_CONFIG:-llvm-config-11} --bindir):$PATH"
-WORK="$(mktemp -d)"
+export PATH="$("${LLVM_CONFIG:-llvm-config-11}" --bindir):$PATH"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/dynfuzz smoke.XXXXXX")"
 cleanup() {
   STATUS=$?
   if [[ $STATUS != 0 ]]; then
@@ -19,7 +19,11 @@ cp "$ROOT/tests/subject.c" "$WORK/subject.c"
 awk '/TARGET_ALPHA/ {print "subject.c:" NR " 100"} /TARGET_BETA/ {print "subject.c:" NR " 60"} /TARGET_MAIN_LOW/ {print "subject.c:" NR " 20"} /TARGET_MAIN_HIGH/ {print "subject.c:" NR " 100"}' "$WORK/subject.c" > "$WORK/metadata/BBtargets.txt"
 cd "$WORK"
 "$ROOT/instrument/dynfuzz-clang" -g -O0 -targets="$WORK/metadata/BBtargets.txt" -outdir="$WORK/metadata" -flto -fuse-ld=gold -Wl,-plugin-opt=save-temps subject.c -o subject
-python3 "$ROOT/distance/gen_distance_fast.py" "$WORK" "$WORK/metadata" subject --python-only
+case "${DYNFUZZ_SMOKE_BACKEND:-python}" in
+  python) python3 "$ROOT/distance/gen_distance_fast.py" . metadata subject --python-only ;;
+  native) "$ROOT/distance/gen_distance_orig.sh" . metadata subject ;;
+  *) echo "DYNFUZZ_SMOKE_BACKEND must be python or native." >&2; exit 1 ;;
+esac
 test -s "$WORK/metadata/distance.cfg.txt"
 grep -q "^main 100$" "$WORK/metadata/Ftargets.txt"
 "$ROOT/instrument/dynfuzz-clang" -g -O0 -distance="$WORK/metadata/distance.cfg.txt" subject.c -o subject-instr

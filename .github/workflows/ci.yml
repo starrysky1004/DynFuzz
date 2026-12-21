@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - name: Install LLVM 11 and build dependencies
         run: |
           sudo apt-get update
@@ -20,6 +22,8 @@ jobs:
           .venv/bin/pip install -r requirements.txt
       - name: Unit tests
         run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Shell syntax
+        run: bash -n build.sh tests/smoke.sh distance/gen_distance_orig.sh
       - name: Build core
         run: ./build.sh
       - name: Native calculator regression tests
@@ -28,3 +32,4 @@ jobs:
         run: |
           export PATH="$PWD/.venv/bin:$PATH"
           ./tests/smoke.sh
+          DYNFUZZ_SMOKE_BACKEND=native ./tests/smoke.sh
