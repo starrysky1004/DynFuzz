@@ -305,9 +305,14 @@ def main():
         STEP = get_resume(args)
         if STEP not in {0, 1, 2, 3}:
             raise ValueError(f"Invalid resume step: {STEP}; use a fresh metadata directory.")
-        if not STEP:
-            construct_callgraph(args, binaries)
-        calculating_distances(args)
+        if STEP == 3:
+            output = args.temporary_directory / "distance.cfg.txt"
+            if not output.is_file() or not output.stat().st_size:
+                raise ValueError("Completed resume state has no distance output; use fresh metadata.")
+        else:
+            if not STEP:
+                construct_callgraph(args, binaries)
+            calculating_distances(args)
         done(args)
     except (OSError, ValueError) as error:
         parser.error(str(error))

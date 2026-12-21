@@ -1007,8 +1007,8 @@ def create_workspace_and_copy(src_program_path):
     build_script_dst = os.path.join(src_dir, "build.sh")
     if os.path.exists(build_script_dst):
         # Set execute permissions.
-        os.chmod(build_script_dst, 0o777)
-        print(f"✅ Set build.sh permissions: chmod 777")
+        os.chmod(build_script_dst, 0o755)
+        print(f"✅ Set build.sh permissions: chmod 755")
 
         # Check for a shebang.
         with open(build_script_dst, 'r', encoding='utf-8') as f:

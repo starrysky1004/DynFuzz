@@ -28,13 +28,15 @@ int main(void) {
 }
 ''')
             binary = work / 'subject'
-            subprocess.run(['cc', '-O1', '-g', '-DDYNFUZZ_TRACING=1',
-                            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
-                            str(ROOT / 'instrument/dynfuzz-runtime.o.c'), str(source),
-                            '-o', str(binary)], check=True, capture_output=True)
+            compiled = subprocess.run(['cc', '-O1', '-g', '-DDYNFUZZ_TRACING=1',
+                                       '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+                                       str(ROOT / 'instrument/dynfuzz-runtime.o.c'), str(source),
+                                       '-o', str(binary)], capture_output=True, text=True)
+            self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             environment = os.environ.copy()
             environment['DYNFUZZ_PROFILER_FILE'] = str(work / 'trace.txt')
-            subprocess.run([str(binary)], env=environment, check=True, capture_output=True)
+            result = subprocess.run([str(binary)], env=environment, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('[BB]: ' + 'a' * 8192, (work / 'trace.txt').read_text())
 
 

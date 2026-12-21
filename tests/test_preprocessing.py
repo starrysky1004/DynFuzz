@@ -17,6 +17,24 @@ SPEC.loader.exec_module(PREPROCESSING)
 
 
 class PreprocessingTests(unittest.TestCase):
+    def test_completed_resume_does_not_recalculate_or_require_old_graphs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / 'dot-files').mkdir()
+            (folder / 'subject.0.0.preopt.bc').write_bytes(b'')
+            for name in ['BBtargets.txt', 'BBnames.txt', 'BBcalls.txt', 'Ftargets.txt', 'Fnames.txt']:
+                (folder / name).write_text('')
+            state = folder / 'state-fast'
+            state.write_text('3\n')
+            output = folder / 'distance.cfg.txt'
+            output.write_text('input.c:1,1,0,0\n')
+            result = subprocess.run([sys.executable, str(ROOT / 'distance/gen_distance_fast.py'),
+                                     str(folder), str(folder), '--python-only'],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse(state.exists())
+            self.assertEqual(output.read_text(), 'input.c:1,1,0,0\n')
+
     def test_directory_arguments_are_absolute(self):
         self.assertEqual(PREPROCESSING.is_path_to_dir('.'), Path.cwd().resolve())
 
