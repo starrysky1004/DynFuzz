@@ -1,6 +1,7 @@
 .git
 .venv
 .env*
+experiments/
 build
 workspace_*
 out

@@ -33,6 +33,8 @@ jobs:
           shellcheck build.sh scripts/*.sh scripts/dynfuzz-distance tests/*.sh examples/multifile/run.sh
       - name: Build core
         run: ./build.sh
+      - name: Experimental dataset integrity
+        run: python experiments/scripts/validate.py
       - name: Regression tests
         run: .venv/bin/python -m unittest discover -s tests -v
       - name: Smoke test

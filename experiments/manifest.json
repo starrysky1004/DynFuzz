@@ -1,0 +1,1113 @@
+{
+  "schema_version": 1,
+  "source_archives": [
+    {
+      "filename": "dynfuzz_raw_data_20261222_024631.tar.gz",
+      "sha256": "2edfcdae3f0f09e8475d696fbeeb0906525a033a7f429568bf573fd1d35e83d2",
+      "bytes": 2806367,
+      "regular_files": 897,
+      "uncompressed_bytes": 22189858
+    },
+    {
+      "filename": "dynfuzz_timeseries_collect.tar.gz",
+      "sha256": "09622e63cf474f34aa009bb3f09e5811eb178cecf200ae6dbe1b54c3e3b47289",
+      "bytes": 49208,
+      "regular_files": 24,
+      "uncompressed_bytes": 164864
+    }
+  ],
+  "timeseries": [
+    {
+      "id": "series-001",
+      "kind": "timeseries",
+      "study": "cxxfilt-mechanism-study",
+      "tool": "afl",
+      "file": "data/timeseries/series-001.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-mechanism-study/afl/records/timeseries.csv",
+      "source_sha256": "e992c809d3e021e4f926d8698da5afceee2d77b65d7094524f6b3e820a1c897d",
+      "rows": 179,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-002",
+      "kind": "timeseries",
+      "study": "cxxfilt-mechanism-study",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-002.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-mechanism-study/aflgo/records/timeseries.csv",
+      "source_sha256": "8c8c4e3c880e03712d5ad3c87dd31f7601a701e44b567ff52e706616526fcfb4",
+      "rows": 179,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-003",
+      "kind": "timeseries",
+      "study": "cxxfilt-mechanism-study",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-003.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-mechanism-study/dynfuzz/records/timeseries.csv",
+      "source_sha256": "377846b133b15084e7637eaf72f097051869ea27ddf7b04a4c8e5193aae9aaea",
+      "rows": 179,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-004",
+      "kind": "timeseries",
+      "study": "cxxfilt-multitarget-mechanism-study",
+      "tool": "afl",
+      "file": "data/timeseries/series-004.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-multitarget-mechanism-study/afl/records/timeseries.csv",
+      "source_sha256": "b26b97684e259ddc1e04003dc6094795afa67d6b3f277568f16e05d79a05997a",
+      "rows": 176,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-005",
+      "kind": "timeseries",
+      "study": "cxxfilt-multitarget-mechanism-study",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-005.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-multitarget-mechanism-study/aflgo/records/timeseries.csv",
+      "source_sha256": "27d91eff5ef98d8b6ca49d72e33eabd133a1593e909d951e7294388d69dabf2d",
+      "rows": 176,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-006",
+      "kind": "timeseries",
+      "study": "cxxfilt-multitarget-mechanism-study",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-006.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-multitarget-mechanism-study/dynfuzz/records/timeseries.csv",
+      "source_sha256": "efe30fa10f569a50ecf4e6a275228a4b6675e523a66eca19ff9daa2850a02a54",
+      "rows": 176,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-007",
+      "kind": "timeseries",
+      "study": "cxxfilt-multitarget-strong-study",
+      "tool": "afl",
+      "file": "data/timeseries/series-007.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-multitarget-strong-study/afl/records/timeseries.csv",
+      "source_sha256": "72c7f170bc2b83a849901601bc606e53c475b9aae3d44ee4fbc5e53ea1bdcf1d",
+      "rows": 180,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-008",
+      "kind": "timeseries",
+      "study": "cxxfilt-multitarget-strong-study",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-008.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-multitarget-strong-study/aflgo/records/timeseries.csv",
+      "source_sha256": "1664949ddc53cd3ce90941f5c9c437def1d4ceab530af0620bcb6814bfa8339a",
+      "rows": 180,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-009",
+      "kind": "timeseries",
+      "study": "cxxfilt-multitarget-strong-study",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-009.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/cxxfilt-multitarget-strong-study/dynfuzz/records/timeseries.csv",
+      "source_sha256": "4dbd45d788bfac58146ff54cb4f5e7807c3cef7753492ab350f3a6994aa3654e",
+      "rows": 180,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-010",
+      "kind": "timeseries",
+      "study": "libxml2-mechanism-study",
+      "tool": "afl",
+      "file": "data/timeseries/series-010.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/libxml2-mechanism-study/afl/records/timeseries.csv",
+      "source_sha256": "14748fa4bc877a7757f8c8e1ea569b6e81e7174242c1c91a90da87448cb6a168",
+      "rows": 179,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-011",
+      "kind": "timeseries",
+      "study": "libxml2-mechanism-study",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-011.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/libxml2-mechanism-study/aflgo/records/timeseries.csv",
+      "source_sha256": "6afaf369b3790b965a51d11bc5ea939fdef47d0ee41fdd4f87e806ebc6115263",
+      "rows": 179,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-012",
+      "kind": "timeseries",
+      "study": "libxml2-mechanism-study",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-012.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/libxml2-mechanism-study/dynfuzz/records/timeseries.csv",
+      "source_sha256": "d1ff64a3817ecca8a9ae6019ce185cf902ef4f82adf87e26e90fe3394db89e91",
+      "rows": 179,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-013",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run01",
+      "tool": "afl",
+      "file": "data/timeseries/series-013.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run01/afl/timeseries.csv",
+      "source_sha256": "ecd4ce3c19b5b6b6d2cd817fa646f12b76b5eac6d4a63a5eb3e237966c337f10",
+      "rows": 353,
+      "duplicate_of": null,
+      "issues": [
+        "time_decreases",
+        "repeated_timestamps"
+      ]
+    },
+    {
+      "id": "series-014",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run01",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-014.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run01/aflgo/timeseries.csv",
+      "source_sha256": "dfa5abbaa6f57b8413ccb37488244550b42cb2179b6e6cf2ba9455244e5dc08e",
+      "rows": 353,
+      "duplicate_of": null,
+      "issues": [
+        "time_decreases",
+        "repeated_timestamps"
+      ]
+    },
+    {
+      "id": "series-015",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run01",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-015.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run01/dynfuzz/timeseries.csv",
+      "source_sha256": "9f4de2bd132ce721f57099eafc13451b638387dda536947083fd6c706a3eac66",
+      "rows": 353,
+      "duplicate_of": null,
+      "issues": [
+        "late_first_sample",
+        "time_decreases",
+        "repeated_timestamps"
+      ]
+    },
+    {
+      "id": "series-016",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run02",
+      "tool": "afl",
+      "file": "data/timeseries/series-016.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run02/afl/timeseries.csv",
+      "source_sha256": "e721e82d83d9abc544e754dca70f37caa99eff398137c83decaca2f432a89abb",
+      "rows": 176,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-017",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run02",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-017.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run02/aflgo/timeseries.csv",
+      "source_sha256": "5c1c3fe9710d7cd9eb62fed8d5308416e228b2d16934c6b34c1f466ccc53a478",
+      "rows": 176,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-018",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run02",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-018.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run02/dynfuzz/timeseries.csv",
+      "source_sha256": "0c094b87e596d50d5d31f1eb87a9de001636bbe3850cd39557bf0666ad5659d0",
+      "rows": 176,
+      "duplicate_of": null,
+      "issues": []
+    },
+    {
+      "id": "series-019",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run03",
+      "tool": "afl",
+      "file": "data/timeseries/series-004.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run03/afl/timeseries.csv",
+      "source_sha256": "b26b97684e259ddc1e04003dc6094795afa67d6b3f277568f16e05d79a05997a",
+      "rows": 176,
+      "duplicate_of": "series-004",
+      "issues": []
+    },
+    {
+      "id": "series-020",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run03",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-005.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run03/aflgo/timeseries.csv",
+      "source_sha256": "27d91eff5ef98d8b6ca49d72e33eabd133a1593e909d951e7294388d69dabf2d",
+      "rows": 176,
+      "duplicate_of": "series-005",
+      "issues": []
+    },
+    {
+      "id": "series-021",
+      "kind": "timeseries",
+      "study": "overnight_dynfuzz_6h_20260827-002816/run03",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-006.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/overnight_dynfuzz_6h_20260827-002816/run03/dynfuzz/timeseries.csv",
+      "source_sha256": "efe30fa10f569a50ecf4e6a275228a4b6675e523a66eca19ff9daa2850a02a54",
+      "rows": 176,
+      "duplicate_of": "series-006",
+      "issues": []
+    },
+    {
+      "id": "series-022",
+      "kind": "timeseries",
+      "study": "paper_like_export_multitarget_20260827-002136",
+      "tool": "afl",
+      "file": "data/timeseries/series-013.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/paper_like_export_multitarget_20260827-002136/afl/timeseries.csv",
+      "source_sha256": "ecd4ce3c19b5b6b6d2cd817fa646f12b76b5eac6d4a63a5eb3e237966c337f10",
+      "rows": 353,
+      "duplicate_of": "series-013",
+      "issues": [
+        "time_decreases",
+        "repeated_timestamps"
+      ]
+    },
+    {
+      "id": "series-023",
+      "kind": "timeseries",
+      "study": "paper_like_export_multitarget_20260827-002136",
+      "tool": "aflgo",
+      "file": "data/timeseries/series-014.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/paper_like_export_multitarget_20260827-002136/aflgo/timeseries.csv",
+      "source_sha256": "dfa5abbaa6f57b8413ccb37488244550b42cb2179b6e6cf2ba9455244e5dc08e",
+      "rows": 353,
+      "duplicate_of": "series-014",
+      "issues": [
+        "time_decreases",
+        "repeated_timestamps"
+      ]
+    },
+    {
+      "id": "series-024",
+      "kind": "timeseries",
+      "study": "paper_like_export_multitarget_20260827-002136",
+      "tool": "dynfuzz",
+      "file": "data/timeseries/series-015.csv",
+      "source_archive": "dynfuzz_timeseries_collect.tar.gz",
+      "source_member": "dynfuzz_timeseries_collect/paper_like_export_multitarget_20260827-002136/dynfuzz/timeseries.csv",
+      "source_sha256": "9f4de2bd132ce721f57099eafc13451b638387dda536947083fd6c706a3eac66",
+      "rows": 353,
+      "duplicate_of": "series-015",
+      "issues": [
+        "late_first_sample",
+        "time_decreases",
+        "repeated_timestamps"
+      ]
+    }
+  ],
+  "weights": [
+    {
+      "id": "weights-001",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-4488/out-run01/weight_stats.csv",
+      "file": "data/weights/weights-001.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4488/out-run01/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-002",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-4489/out-run01/weight_stats.csv",
+      "file": "data/weights/weights-002.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4489/out-run01/weight_stats.csv",
+      "source_sha256": "d9f5d26794f4f70cdb3e8a1a42feedf7e1c215dffb76ac526d7435f3e81364dc",
+      "rows": 28607
+    },
+    {
+      "id": "weights-003",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-4489p/out-run01/weight_stats.csv",
+      "file": "data/weights/weights-003.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4489p/out-run01/weight_stats.csv",
+      "source_sha256": "25fb0b55619593eebab7731d569af6a6e679138aa11119a2a89d533a2bc67f91",
+      "rows": 56505
+    },
+    {
+      "id": "weights-004",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-4489p/out-run02/weight_stats.csv",
+      "file": "data/weights/weights-004.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4489p/out-run02/weight_stats.csv",
+      "source_sha256": "a04d1145d91b147dbef5551bdf05f7a251209454ebea7b4463110cff35043303",
+      "rows": 58224
+    },
+    {
+      "id": "weights-005",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run01/weight_stats.csv",
+      "file": "data/weights/weights-005.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run01/weight_stats.csv",
+      "source_sha256": "497ec887143f8a9c301b6c76b28eaa28e4c9ec03ee8442ca32d1e6f521807c66",
+      "rows": 1
+    },
+    {
+      "id": "weights-006",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run02/weight_stats.csv",
+      "file": "data/weights/weights-006.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run02/weight_stats.csv",
+      "source_sha256": "b5b9318f8e9ac9e006581237e4f978156f79daa008bf3a8848cd2e6f23310971",
+      "rows": 1
+    },
+    {
+      "id": "weights-007",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run03/weight_stats.csv",
+      "file": "data/weights/weights-007.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run03/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-008",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run01/weight_stats.csv",
+      "file": "data/weights/weights-008.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run01/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-009",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run02/weight_stats.csv",
+      "file": "data/weights/weights-009.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run02/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-010",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run03/weight_stats.csv",
+      "file": "data/weights/weights-010.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run03/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-011",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-run01/weight_stats.csv",
+      "file": "data/weights/weights-011.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-run01/weight_stats.csv",
+      "source_sha256": "7943a3a3cb61225fb72c56ed81f8c6e0587475f7020db1b74850fe4d0899fc8b",
+      "rows": 8388
+    },
+    {
+      "id": "weights-012",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run01/weight_stats.csv",
+      "file": "data/weights/weights-012.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run01/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-013",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run02/weight_stats.csv",
+      "file": "data/weights/weights-013.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run02/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-014",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run03/weight_stats.csv",
+      "file": "data/weights/weights-014.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run03/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-015",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run01/weight_stats.csv",
+      "file": "data/weights/weights-015.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run01/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-016",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run02/weight_stats.csv",
+      "file": "data/weights/weights-016.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run02/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-017",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run03/weight_stats.csv",
+      "file": "data/weights/weights-017.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run03/weight_stats.csv",
+      "source_sha256": "78445b91b9189696e1561cee4b879e09e03fc8de89e0a5a9c376c865491ef517",
+      "rows": 0
+    },
+    {
+      "id": "weights-018",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-run01/weight_stats.csv",
+      "file": "data/weights/weights-018.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-run01/weight_stats.csv",
+      "source_sha256": "3f13cdedb459791e79328878384a2566bc1a953315760b1b4d802732cceb9c80",
+      "rows": 118182
+    },
+    {
+      "id": "weights-019",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run01/weight_stats.csv",
+      "file": "data/weights/weights-019.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run01/weight_stats.csv",
+      "source_sha256": "537df53a5b9abf3ec21a0f2186d32da83dcf18f89245144aa371edc9e60466a6",
+      "rows": 33
+    },
+    {
+      "id": "weights-020",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run02/weight_stats.csv",
+      "file": "data/weights/weights-020.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run02/weight_stats.csv",
+      "source_sha256": "b6f5d448e308a70b19d74a223fdec175e7fa7a1af056fa59c59afc466c436b4e",
+      "rows": 176
+    },
+    {
+      "id": "weights-021",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run03/weight_stats.csv",
+      "file": "data/weights/weights-021.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run03/weight_stats.csv",
+      "source_sha256": "4c9b59d736b8c230176c2ea4d4a0f5c29527a3feb464bcda9f664f7a802c391e",
+      "rows": 59
+    },
+    {
+      "id": "weights-022",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run01/weight_stats.csv",
+      "file": "data/weights/weights-022.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run01/weight_stats.csv",
+      "source_sha256": "d99049adeb5477b5dc676c5dcdf0dfa0ed5f85c2335e154c2a690dd86720d37b",
+      "rows": 263
+    },
+    {
+      "id": "weights-023",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run02/weight_stats.csv",
+      "file": "data/weights/weights-023.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run02/weight_stats.csv",
+      "source_sha256": "23bdcc787ac32a74c3abc1c2dd53f3979d500f79330b5aad0915ccc0f26b6be0",
+      "rows": 374
+    },
+    {
+      "id": "weights-024",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run03/weight_stats.csv",
+      "file": "data/weights/weights-024.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run03/weight_stats.csv",
+      "source_sha256": "31ca81b4a42370cc3862f14d1f2d36adec0f7ef516b5d6933f87dd3e901382f3",
+      "rows": 33
+    },
+    {
+      "id": "weights-025",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-run01/weight_stats.csv",
+      "file": "data/weights/weights-025.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-run01/weight_stats.csv",
+      "source_sha256": "d54b90f9acb0bac9e0d1a5bcfc42a21c56c03dfd3c34750cd0d029c5a59114e8",
+      "rows": 89544
+    },
+    {
+      "id": "weights-026",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt/out-run02/weight_stats.csv",
+      "file": "data/weights/weights-026.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run02/weight_stats.csv",
+      "source_sha256": "dd9f0024d7d76d0d985723ae33658bd5d652ab28ccf62676487684177b01e5f6",
+      "rows": 13418
+    },
+    {
+      "id": "weights-027",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt/out-run03/weight_stats.csv",
+      "file": "data/weights/weights-027.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run03/weight_stats.csv",
+      "source_sha256": "6fdcf7b84ffbdc726df0f894658e948349f10e06b15a041e5e056c1f4c9da041",
+      "rows": 14291
+    },
+    {
+      "id": "weights-028",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt/out-run04/weight_stats.csv",
+      "file": "data/weights/weights-028.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run04/weight_stats.csv",
+      "source_sha256": "03e26488c214121ded1b06966d1250227d76b4469c0e43d1986d0288e642396d",
+      "rows": 14511
+    },
+    {
+      "id": "weights-029",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt/out-run05/weight_stats.csv",
+      "file": "data/weights/weights-029.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run05/weight_stats.csv",
+      "source_sha256": "b48179ff8e1ac4e51739c24261c60cc759a0a91e4a4237aea0feafce27338801",
+      "rows": 14642
+    },
+    {
+      "id": "weights-030",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt/out-run06/weight_stats.csv",
+      "file": "data/weights/weights-030.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run06/weight_stats.csv",
+      "source_sha256": "481c15cc5d2732f2c7cf9f6691fc6223aa9c524d4ceb667edaa8b5bc88408471",
+      "rows": 20594
+    },
+    {
+      "id": "weights-031",
+      "kind": "weights",
+      "source": "cxx-src/binutils-2.26/experiments/cxxfilt/out-run07/weight_stats.csv",
+      "file": "data/weights/weights-031.csv.gz",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run07/weight_stats.csv",
+      "source_sha256": "a10674095ceace0b873748a2c635a2bd78e96a1dc5303d18e995922f9a337e6b",
+      "rows": 22718
+    }
+  ],
+  "raw_record_provenance": [
+    {
+      "id": "snapshot-001",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-dynfuzz90-aflgo90/aflgo-run01/out/fuzzer_stats",
+      "source_sha256": "7cda73c3b1fcc61bb39ec2b9fe47ee91d75e17405bbc2b6e4545ca8076a2895c"
+    },
+    {
+      "id": "snapshot-002",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-dynfuzz90-aflgo90/dynfuzz-run01/out/fuzzer_stats",
+      "source_sha256": "c3da87ff9ba7db22c77f5af923bfb6a10a196c203a43097f2419230df600c3e4"
+    },
+    {
+      "kind": "summary",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-dynfuzz90-aflgo90/summary.tsv",
+      "source_sha256": "62b5e40d4ab60a6f4c6a50c40e0cc8415d744ac828e42ab9cff172dd077a5ce4"
+    },
+    {
+      "id": "snapshot-003",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-firsthit-1round-60m/afl-run01/out/fuzzer_stats",
+      "source_sha256": "0e4e4b601f69d70dfda7eebd290893515a8655fa85ca8f18a90d1e7204819fa3"
+    },
+    {
+      "id": "snapshot-004",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-firsthit-1round-60m/aflgo-run01/out/fuzzer_stats",
+      "source_sha256": "9881669e88b6e84b798f000c4f1e40d0143eb6a0fef5f90405a22aa086ead3cd"
+    },
+    {
+      "id": "snapshot-005",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-firsthit-1round-60m/dynfuzz-run01/out/fuzzer_stats",
+      "source_sha256": "7bd8999474219a11c59c1cc9e80baba204491aa871942c9208f89f4bc1e28974"
+    },
+    {
+      "kind": "summary",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4487-4489-firsthit-1round-60m/summary.tsv",
+      "source_sha256": "4b043a780dd9429982779e8856cabd794a8ead13e287d35a51686b6c48575e67"
+    },
+    {
+      "id": "snapshot-006",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4488/out-run01/fuzzer_stats",
+      "source_sha256": "fe41468cf234a50b968d8a7412813e85992bfdb46523c197e3fcbb311ae71551"
+    },
+    {
+      "id": "snapshot-007",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4489/out-run01/fuzzer_stats",
+      "source_sha256": "12cb4f618a8b9b3888088674533e5f171bafeb53b460d7a17a30e65f26d19ec9"
+    },
+    {
+      "id": "snapshot-008",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4489p/out-run01/fuzzer_stats",
+      "source_sha256": "2113c5e627415f13cb403aa2fb972d9925a50010d5737e6d863dca850223e187"
+    },
+    {
+      "id": "snapshot-009",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-4489p/out-run02/fuzzer_stats",
+      "source_sha256": "30afcb93925272f20794744938f667f5212a9a993468ee94951f95afb8a25387"
+    },
+    {
+      "id": "snapshot-010",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-afl/4487/out-run01/fuzzer_stats",
+      "source_sha256": "38bd99d1d59555df5a7c6d107d6e07ae4c9cdd698b1ff112be4b245efb50cc6c"
+    },
+    {
+      "id": "snapshot-011",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-afl/4489/out-run01/fuzzer_stats",
+      "source_sha256": "0e5b2c9d2022efc87933690d8ce429e5da9d0afd4e31fd8843332a9e44ba540a"
+    },
+    {
+      "id": "snapshot-012",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-afl/4490/out-run01/fuzzer_stats",
+      "source_sha256": "9ead4d4cc22b5c4e592ae7ebf09c036f467713f8ef1f54c8241a57d1d6a0062b"
+    },
+    {
+      "id": "snapshot-013",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-afl-run01/fuzzer_stats",
+      "source_sha256": "afe58aa9240d4a97fcdc17535fdbef1695a58e77062eaf40f41709b7ee578f7a"
+    },
+    {
+      "id": "snapshot-014",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-afl-run02/fuzzer_stats",
+      "source_sha256": "f74b26b5f4cdf51def606cacb4fe8a95ffe2f1a72f3f1c656b1a4f63b7212682"
+    },
+    {
+      "id": "snapshot-015",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-afl-run03/fuzzer_stats",
+      "source_sha256": "16fd6671c5f1797c8ed33a7223ddf43790b6fed04bd005c0b5f5f42bbeb4bd01"
+    },
+    {
+      "id": "snapshot-016",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run01/fuzzer_stats",
+      "source_sha256": "d83f7bd76d48078b9288c598d4c1e002858f863ca4e8c7bfcb90d485ab67c994"
+    },
+    {
+      "id": "snapshot-017",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run02/fuzzer_stats",
+      "source_sha256": "0b279d145c689c44e669f4624c8279f2d2a3eba56b499d3d2ee47beea8be7b7d"
+    },
+    {
+      "id": "snapshot-018",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-aflgo-run03/fuzzer_stats",
+      "source_sha256": "3b143a0a30346e0b5520dfc9fea8123d4072c09e249bcd41cae3dc99abd41bda"
+    },
+    {
+      "id": "snapshot-019",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run01/fuzzer_stats",
+      "source_sha256": "32ba67809cd4b5355a373abe17c5addb9e4b3b7a3cc7fabbe059c38072035971"
+    },
+    {
+      "id": "snapshot-020",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run02/fuzzer_stats",
+      "source_sha256": "9e2769c0882738a79802d4f561ed00ae20aed9b9fa8ba59975b6d0b84fbc17d6"
+    },
+    {
+      "id": "snapshot-021",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-dynfuzz-run03/fuzzer_stats",
+      "source_sha256": "3a990bb0e00560a22ee99760cfd3d9506ddceb7a4ebf6bea7390ecfc1e7360d8"
+    },
+    {
+      "id": "snapshot-022",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4487/out-run01/fuzzer_stats",
+      "source_sha256": "4b18b5d46bcbeb7dfa3c05ec6f78f9694726c9708e16cdfda20f11c93b05bf77"
+    },
+    {
+      "id": "snapshot-023",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-afl-run01/fuzzer_stats",
+      "source_sha256": "ea4972353f2f1bbcb63ca294f07ddb743245c3a6b4c8953205e33d9177bf277d"
+    },
+    {
+      "id": "snapshot-024",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-afl-run02/fuzzer_stats",
+      "source_sha256": "3aa476648bca750a27ef1890f5c8cc4c154802041fa1986a00b1aef7c20811aa"
+    },
+    {
+      "id": "snapshot-025",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-afl-run03/fuzzer_stats",
+      "source_sha256": "9198dbabbdc6a9139b2cbce9ebde300d809c09499a877e0169ba71dfe9fff766"
+    },
+    {
+      "id": "snapshot-026",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run01/fuzzer_stats",
+      "source_sha256": "6f8e1c85b8a16e725a8946399472d9c309cd27cd492e126c31253521ad9d9203"
+    },
+    {
+      "id": "snapshot-027",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run02/fuzzer_stats",
+      "source_sha256": "ee607084cd84a86ae815a466b2ec5f7d4f8233a3ac95863f24c3df62b91c4ab7"
+    },
+    {
+      "id": "snapshot-028",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-aflgo-run03/fuzzer_stats",
+      "source_sha256": "80ba3ba8d1ece99d29baa73f48a03444b3973bd3b46f76e831ece6d2f75b59fc"
+    },
+    {
+      "id": "snapshot-029",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run01/fuzzer_stats",
+      "source_sha256": "5e7b8923e079b5c8b80715f94d4271479b99e399d1858171b93956a63a16b81a"
+    },
+    {
+      "id": "snapshot-030",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run02/fuzzer_stats",
+      "source_sha256": "ed8a537518e868a6f8a55a08a48f781d5e5e406dd93afe3beef473918f6112f3"
+    },
+    {
+      "id": "snapshot-031",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-dynfuzz-run03/fuzzer_stats",
+      "source_sha256": "a349d7d3cdbcedd82f27164e2b0f98b0e1a34a0a7fe4b324f1dc3c692f0b4bcf"
+    },
+    {
+      "id": "snapshot-032",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4489/out-run01/fuzzer_stats",
+      "source_sha256": "1dd533a86c61eca2de9bef47e0650ff9c0b37701617d4b740c3cced58861b07a"
+    },
+    {
+      "id": "snapshot-033",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-afl-run01/fuzzer_stats",
+      "source_sha256": "4471bf7518ec0ecd85f806dba41bc52b29386884fcc404804392134fcbe92a59"
+    },
+    {
+      "id": "snapshot-034",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-afl-run02/fuzzer_stats",
+      "source_sha256": "b9ffd55f2311228c31e1543e20c2b7e6d4d58748b84c21f369c4dcd8d1c916c0"
+    },
+    {
+      "id": "snapshot-035",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-afl-run03/fuzzer_stats",
+      "source_sha256": "0b0c5de23618c293b3d8e0cf7aafba0c816ad525f50d78ba0c771c1853964286"
+    },
+    {
+      "id": "snapshot-036",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run01/fuzzer_stats",
+      "source_sha256": "afc480a6c70a69e4281272da0a4e522b9124a2aaaee2211036871e5f9e9486dc"
+    },
+    {
+      "id": "snapshot-037",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run02/fuzzer_stats",
+      "source_sha256": "fc9e60125af49ddb1c6d7af667993ef678815400eee64777bfc292fa4ce576ee"
+    },
+    {
+      "id": "snapshot-038",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-aflgo-run03/fuzzer_stats",
+      "source_sha256": "7dfe58b006d08ea22d7d37394efc0e8d3b271ad2f09330f4a129d29ea02856db"
+    },
+    {
+      "id": "snapshot-039",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run01/fuzzer_stats",
+      "source_sha256": "2710796b14e68bd3c00eb0d080fa084a0fb3bd73aad87f5aa37104ea5800f67e"
+    },
+    {
+      "id": "snapshot-040",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run02/fuzzer_stats",
+      "source_sha256": "e0d198611f959579099c90e4a3fa09e325a2b5653384c6c374fb021e9725abee"
+    },
+    {
+      "id": "snapshot-041",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-dynfuzz-run03/fuzzer_stats",
+      "source_sha256": "0f7985fcd6c6ce9ff90161a942b190e4c89e40f558496c2daa0ddf66b20494ae"
+    },
+    {
+      "id": "snapshot-042",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-aflgo-4490/out-run01/fuzzer_stats",
+      "source_sha256": "b95e18a68a7e6e72eac3635fb1ce1b08d7deb3a6ce5214d4466ae9a68c0171a4"
+    },
+    {
+      "id": "snapshot-043",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit-1round-60m/afl-run01/out/fuzzer_stats",
+      "source_sha256": "da9042be77ad3d8d57cd822b4462c2b62e1561d935acdb49e694010634a70e0b"
+    },
+    {
+      "id": "snapshot-044",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit-1round-60m/aflgo-run01/out/fuzzer_stats",
+      "source_sha256": "7b36e277a8fc95167c7df0567b6afd4c1909efd2f05a5e65c49ea1f6d5584592"
+    },
+    {
+      "id": "snapshot-045",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit-1round-60m/dynfuzz-run01/out/fuzzer_stats",
+      "source_sha256": "39e8991c41c644c19d9008d45dd4757af49dedea7e982e8345d09f0a183ecf30"
+    },
+    {
+      "kind": "summary",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit-1round-60m/summary.tsv",
+      "source_sha256": "e33d24a56f8f3e064d86eaa889b1abf026a518946cd1aec2073b18a29b8b572e"
+    },
+    {
+      "id": "snapshot-046",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit/afl-run01/out/fuzzer_stats",
+      "source_sha256": "b6c84d16b6ff55cba61f98f59fc74389669dcefce2aa7569fba27158eb740dbe"
+    },
+    {
+      "id": "snapshot-047",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit/aflgo-run01/out/fuzzer_stats",
+      "source_sha256": "37371af41e7bf397b74ce679947b30ee6029e7916b839f3e7f750e56f799d148"
+    },
+    {
+      "id": "snapshot-048",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit/aflgo-run02/out/fuzzer_stats",
+      "source_sha256": "e6d8e607efc14c0ba3a7c24eaf26d34abeed5d15a37fcabbe252f3841083e42c"
+    },
+    {
+      "id": "snapshot-049",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit/dynfuzz-run01/out/fuzzer_stats",
+      "source_sha256": "f04f533c18973dd580fc88dc9bee170b150c67b6c3001042f159577676c13406"
+    },
+    {
+      "id": "snapshot-050",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit/dynfuzz-run02/out/fuzzer_stats",
+      "source_sha256": "cd00d5caac37d3a57c5939eeb914e446aef9f0818d36a3d0637a751889b7a0f4"
+    },
+    {
+      "kind": "summary",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt-alltargets-firsthit/summary.tsv",
+      "source_sha256": "1acce5d9d49ea6b2a9745a925716d6e71c439620890ed54c6f478c02f2acade6"
+    },
+    {
+      "id": "snapshot-051",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run01/fuzzer_stats",
+      "source_sha256": "75b7e187a8dde6caa9a2282f4eb2dd86eec5a6f1915609b69d7f41042e2bf4b0"
+    },
+    {
+      "id": "snapshot-052",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run02/fuzzer_stats",
+      "source_sha256": "17690eafcb591e2e53ae4781d6ccc848e6ff0ac07a38552e83485e092d7fa14e"
+    },
+    {
+      "id": "snapshot-053",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run03/fuzzer_stats",
+      "source_sha256": "ce76396df904d381c2369360047a4d42fee132d1d2ea92ce6e633cde08ab05ef"
+    },
+    {
+      "id": "snapshot-054",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run04/fuzzer_stats",
+      "source_sha256": "5acf0efed3837337fd6a8dc02db5390140329ac5c97b107b9b014185479726e4"
+    },
+    {
+      "id": "snapshot-055",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run05/fuzzer_stats",
+      "source_sha256": "e266d47b9f0ba890ea9a02eae605ed71e52f68d702295821294fc249e989eb81"
+    },
+    {
+      "id": "snapshot-056",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run06/fuzzer_stats",
+      "source_sha256": "4be0d7d3b048123ca057a3363f85fb46eeb2714429c37d86f94623c02589a405"
+    },
+    {
+      "id": "snapshot-057",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/out-run07/fuzzer_stats",
+      "source_sha256": "557a45623a94de02eb555f22a4be14ac0f46f6c767e94af95b05e43ca300e3ee"
+    },
+    {
+      "kind": "summary",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/cxx-src/binutils-2.26/experiments/cxxfilt/records/summary.tsv",
+      "source_sha256": "cb91bbcad301e7f37341ded7780b1d539a9d1000d4d3cf6631a730d6b61b9513"
+    },
+    {
+      "id": "snapshot-058",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo-asan-small/out-aflgo/fuzzer_stats",
+      "source_sha256": "23df48cef6e9e9e44ea84033b354cda2bda8c1790b2705c4a287fe1fe64fb213"
+    },
+    {
+      "id": "snapshot-059",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo-asan-small/out-dynfuzz/fuzzer_stats",
+      "source_sha256": "d0653c0a31e5b93302f604a824a859b4e96b3cac8c07fc239838432557e025d6"
+    },
+    {
+      "id": "snapshot-060",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo-asan-small/out/fuzzer_stats",
+      "source_sha256": "f3884622b6cafa7c0cd33f9a0168fe7532e8c936892564cd2f02fdd018fcffdd"
+    },
+    {
+      "id": "snapshot-061",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo-stage/out-aflgo/fuzzer_stats",
+      "source_sha256": "895398c7e186a42e1345b8018d3efb03fb1a9df4fa4d75119b46da502a135a8c"
+    },
+    {
+      "id": "snapshot-062",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo-stage/out-dynfuzz/fuzzer_stats",
+      "source_sha256": "b16fa6a8c78bf8342a32742c86091bc36963e3e860db8e530af3663d60820645"
+    },
+    {
+      "id": "snapshot-063",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo/out-aflgo/fuzzer_stats",
+      "source_sha256": "e6a4fa56930c12ae987f4f6f85672a9378d54ff379b9b826c29fa70f0e7398c9"
+    },
+    {
+      "id": "snapshot-064",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo/out-dynfuzz/fuzzer_stats",
+      "source_sha256": "cd0b9107689fe0af4f665ebd98c3655ab5110245ebb901278fb4dc1001dad019"
+    },
+    {
+      "id": "snapshot-065",
+      "kind": "snapshot",
+      "source_member": "dynfuzz_raw_data_20261222_024631/files/DynFuzz-master/demo/out/fuzzer_stats",
+      "source_sha256": "f3884622b6cafa7c0cd33f9a0168fe7532e8c936892564cd2f02fdd018fcffdd"
+    }
+  ],
+  "counts": {
+    "snapshots": 65,
+    "weights": 31,
+    "first_hit_measurements": 63,
+    "run_summaries": 5,
+    "timeseries_exports": 24,
+    "distinct_timeseries": 18
+  },
+  "published_files": {
+    "data/recorded-first-hits.csv": "c0059fc7352819e687b37329aa43805fd710dfb4c48b2b1daa721d97e6ea720d",
+    "data/recorded-run-summaries.csv": "522114ca8b19608594e3d8f43a7dd6dbb04c39ffcb5fe22f7832569863bb6fcc",
+    "data/run-snapshots.csv": "768c3c9af78ba8ff3d1803a56ebf72281085604b582fe83df57e1c8e39bef765",
+    "data/timeseries/series-001.csv": "e992c809d3e021e4f926d8698da5afceee2d77b65d7094524f6b3e820a1c897d",
+    "data/timeseries/series-002.csv": "8c8c4e3c880e03712d5ad3c87dd31f7601a701e44b567ff52e706616526fcfb4",
+    "data/timeseries/series-003.csv": "377846b133b15084e7637eaf72f097051869ea27ddf7b04a4c8e5193aae9aaea",
+    "data/timeseries/series-004.csv": "b26b97684e259ddc1e04003dc6094795afa67d6b3f277568f16e05d79a05997a",
+    "data/timeseries/series-005.csv": "27d91eff5ef98d8b6ca49d72e33eabd133a1593e909d951e7294388d69dabf2d",
+    "data/timeseries/series-006.csv": "efe30fa10f569a50ecf4e6a275228a4b6675e523a66eca19ff9daa2850a02a54",
+    "data/timeseries/series-007.csv": "72c7f170bc2b83a849901601bc606e53c475b9aae3d44ee4fbc5e53ea1bdcf1d",
+    "data/timeseries/series-008.csv": "1664949ddc53cd3ce90941f5c9c437def1d4ceab530af0620bcb6814bfa8339a",
+    "data/timeseries/series-009.csv": "4dbd45d788bfac58146ff54cb4f5e7807c3cef7753492ab350f3a6994aa3654e",
+    "data/timeseries/series-010.csv": "14748fa4bc877a7757f8c8e1ea569b6e81e7174242c1c91a90da87448cb6a168",
+    "data/timeseries/series-011.csv": "6afaf369b3790b965a51d11bc5ea939fdef47d0ee41fdd4f87e806ebc6115263",
+    "data/timeseries/series-012.csv": "d1ff64a3817ecca8a9ae6019ce185cf902ef4f82adf87e26e90fe3394db89e91",
+    "data/timeseries/series-013.csv": "ecd4ce3c19b5b6b6d2cd817fa646f12b76b5eac6d4a63a5eb3e237966c337f10",
+    "data/timeseries/series-014.csv": "dfa5abbaa6f57b8413ccb37488244550b42cb2179b6e6cf2ba9455244e5dc08e",
+    "data/timeseries/series-015.csv": "9f4de2bd132ce721f57099eafc13451b638387dda536947083fd6c706a3eac66",
+    "data/timeseries/series-016.csv": "e721e82d83d9abc544e754dca70f37caa99eff398137c83decaca2f432a89abb",
+    "data/timeseries/series-017.csv": "5c1c3fe9710d7cd9eb62fed8d5308416e228b2d16934c6b34c1f466ccc53a478",
+    "data/timeseries/series-018.csv": "0c094b87e596d50d5d31f1eb87a9de001636bbe3850cd39557bf0666ad5659d0",
+    "data/weights/weights-001.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-002.csv.gz": "0ed3c1bce44d512516b4edeaebb5704270e75c64dc6723ca2acd5310fcafe7c9",
+    "data/weights/weights-003.csv.gz": "8190b325125b9e0e8345a830dcab5dcc63e7c1ae93f0a7e3a3b0e0b3895ccc66",
+    "data/weights/weights-004.csv.gz": "f9bc0b7ab8490b0fdb0ed82182078dccc4c1041882823a38c4135f49d4777a5b",
+    "data/weights/weights-005.csv.gz": "2dc685715b79ee99384758cd540a7e6df578680ed961e250be691a43aa1bece1",
+    "data/weights/weights-006.csv.gz": "385215aa69624fedada1982e9c5af76c52fe4410ce95fe7e83d827e5925930c7",
+    "data/weights/weights-007.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-008.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-009.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-010.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-011.csv.gz": "28b25f92ea9f4dd2c000dddbfbf75a6e8faf2cfcd1813cede9ef68c7ebb12014",
+    "data/weights/weights-012.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-013.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-014.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-015.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-016.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-017.csv.gz": "f471cd83c12dc60fe30bc65ae9bedd0ad1cea9cfe5e7c4a9602cbcb5dd309e98",
+    "data/weights/weights-018.csv.gz": "cf8264e6f55c1f3549117b57fe3a8bce887fd9cb66553c2eef3e5980539bcfca",
+    "data/weights/weights-019.csv.gz": "cc197849790301ed1be944199c3a25b00636f69dc7182edede8621c954e656c4",
+    "data/weights/weights-020.csv.gz": "1e340a56b13f51b6be32efb69fbb5d5035c38b51e5e1d58299907497b3187870",
+    "data/weights/weights-021.csv.gz": "227ff64164e806b43eac6bbe0b9f044a63fce0e41c8642f4ba58485d4539a1fa",
+    "data/weights/weights-022.csv.gz": "84f72978d7ecacec0d242936bd46c8a8fe9b539adb46f09c91991e674e5c2a12",
+    "data/weights/weights-023.csv.gz": "c64312e2570c3197072e71ad3bb6f401a99895ee1724f36c5ea7a2ce9c12773a",
+    "data/weights/weights-024.csv.gz": "2fe2f2fdd302a6d9ed216fb340e7ebb580c46db4405ea2f902e86ff2637080b3",
+    "data/weights/weights-025.csv.gz": "203030cc6378feb36d0a4e60904b9c2ba110af814f71210fb49ceda9998d2706",
+    "data/weights/weights-026.csv.gz": "e548f150abe67aef54639adad33cb4edca81890417b1c8d080c8873dbed58f7d",
+    "data/weights/weights-027.csv.gz": "1c4d34023104818d7c8e99eda6decc92a6e0b98acd0a8bcf17cb3344ad45b5ac",
+    "data/weights/weights-028.csv.gz": "e878344457f458ef79540d082a404506a5e488075f3b01a074e7113abcce6199",
+    "data/weights/weights-029.csv.gz": "23746cc7939b6cd245eb5a1ef537d6762464154adc719ea47e737493d8c08328",
+    "data/weights/weights-030.csv.gz": "4c60bc2373ca4cf15971580eb3b9e1f3963a0b0730ce1568eb9a3c656cdcf09d",
+    "data/weights/weights-031.csv.gz": "d0894ce6e389794410cd87e7fee37b05c477e4faaf78330677c85cdfa0607009"
+  }
+}

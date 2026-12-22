@@ -149,10 +149,22 @@ instrument/ DynFuzz compiler wrapper, LLVM pass, and runtime object
 distance/   graph processing and distance calculators
 tests/      regression tests and a benign pipeline smoke test
 examples/   multi-file integration example
+experiments/ curated historical measurements, figures, and data provenance
 extras/     archived optional experiments with local documentation
 scripts/    prefix installation helpers
 build.sh    build using an installed LLVM 11 toolchain
 ```
+
+## Experimental records
+
+The [experimental-data directory](experiments/README.md) contains supplied
+historical measurements, comparison figures, downloadable CSV files, source
+checksums, and regeneration scripts. Duplicate exports, missing observations,
+and clock discontinuities are documented. The records do not establish a
+controlled benchmark of the current commit; AFL crash counters are not counts
+of confirmed distinct vulnerabilities.
+
+![Recorded queue paths in four supplied studies; one trace per tool, with different panel y-scales](experiments/figures/queue-paths.png)
 
 ## Development and attribution
 

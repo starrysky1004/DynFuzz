@@ -5,3 +5,12 @@
 *.cc text eol=lf
 *.h text eol=lf
 Makefile text eol=lf
+experiments/*.md text eol=lf
+experiments/*.json text eol=lf
+experiments/*.csv text eol=lf
+experiments/data/*.csv text eol=lf
+# Source CSV checksums cover the original bytes, including line endings.
+experiments/data/timeseries/*.csv -text
+experiments/data/weights/*.gz -text
+experiments/figures/*.svg text eol=lf
+experiments/figures/*.png -text

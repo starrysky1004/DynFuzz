@@ -1,5 +1,11 @@
 # Contributing
 
+Experimental data and figures live in `experiments/`. Run
+`python3 experiments/scripts/validate.py` after changing data, and regenerate
+tables/figures with `python3 experiments/scripts/render.py`. Retain duplicate,
+missing-data, and version-boundary annotations; do not treat archived traces as
+independent controlled trials or confirmed distinct vulnerability counts.
+
 Use a topic branch and include a description of the behavior changed and the
 checks run. Preserve upstream copyright and license notices.
 
