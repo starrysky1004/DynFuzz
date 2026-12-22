@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "manifest_sha256": "a3a67780d6b923733b7679551b7fbcc48145652c49fb862ef7f84736aac34d7d",
+  "scripts": {
+    "dataset.py": "82e868bae4271e49c79d6bf21dd834c0363591e8781195c23922f41d1e61c07c",
+    "presentation.py": "a8cb752affe128952efb2593217dd516c72a042c4c34537137ceba0d88cbc869",
+    "render.py": "1e9ca080d69cb364e1a474ba1044962bb11c0bb8b91b6d2d475e0c0521797e0f"
+  },
+  "plots": [
+    {
+      "metric": "paths_total",
+      "title": "Recorded queue paths",
+      "name": "queue-paths",
+      "interpretation": "Queue entries, not source/edge coverage"
+    },
+    {
+      "metric": "unique_crashes",
+      "title": "Recorded AFL crash counter",
+      "name": "crash-counters",
+      "interpretation": "Trace-based counters, not confirmed distinct defects"
+    }
+  ],
+  "series": [
+    {
+      "id": "series-003",
+      "study": "cxxfilt-mechanism-study",
+      "tool": "dynfuzz",
+      "source_sha256": "377846b133b15084e7637eaf72f097051869ea27ddf7b04a4c8e5193aae9aaea"
+    },
+    {
+      "id": "series-002",
+      "study": "cxxfilt-mechanism-study",
+      "tool": "aflgo",
+      "source_sha256": "8c8c4e3c880e03712d5ad3c87dd31f7601a701e44b567ff52e706616526fcfb4"
+    },
+    {
+      "id": "series-001",
+      "study": "cxxfilt-mechanism-study",
+      "tool": "afl",
+      "source_sha256": "e992c809d3e021e4f926d8698da5afceee2d77b65d7094524f6b3e820a1c897d"
+    },
+    {
+      "id": "series-006",
+      "study": "cxxfilt-multitarget-mechanism-study",
+      "tool": "dynfuzz",
+      "source_sha256": "efe30fa10f569a50ecf4e6a275228a4b6675e523a66eca19ff9daa2850a02a54"
+    },
+    {
+      "id": "series-005",
+      "study": "cxxfilt-multitarget-mechanism-study",
+      "tool": "aflgo",
+      "source_sha256": "27d91eff5ef98d8b6ca49d72e33eabd133a1593e909d951e7294388d69dabf2d"
+    },
+    {
+      "id": "series-004",
+      "study": "cxxfilt-multitarget-mechanism-study",
+      "tool": "afl",
+      "source_sha256": "b26b97684e259ddc1e04003dc6094795afa67d6b3f277568f16e05d79a05997a"
+    },
+    {
+      "id": "series-009",
+      "study": "cxxfilt-multitarget-strong-study",
+      "tool": "dynfuzz",
+      "source_sha256": "4dbd45d788bfac58146ff54cb4f5e7807c3cef7753492ab350f3a6994aa3654e"
+    },
+    {
+      "id": "series-008",
+      "study": "cxxfilt-multitarget-strong-study",
+      "tool": "aflgo",
+      "source_sha256": "1664949ddc53cd3ce90941f5c9c437def1d4ceab530af0620bcb6814bfa8339a"
+    },
+    {
+      "id": "series-007",
+      "study": "cxxfilt-multitarget-strong-study",
+      "tool": "afl",
+      "source_sha256": "72c7f170bc2b83a849901601bc606e53c475b9aae3d44ee4fbc5e53ea1bdcf1d"
+    },
+    {
+      "id": "series-012",
+      "study": "libxml2-mechanism-study",
+      "tool": "dynfuzz",
+      "source_sha256": "d1ff64a3817ecca8a9ae6019ce185cf902ef4f82adf87e26e90fe3394db89e91"
+    },
+    {
+      "id": "series-011",
+      "study": "libxml2-mechanism-study",
+      "tool": "aflgo",
+      "source_sha256": "6afaf369b3790b965a51d11bc5ea939fdef47d0ee41fdd4f87e806ebc6115263"
+    },
+    {
+      "id": "series-010",
+      "study": "libxml2-mechanism-study",
+      "tool": "afl",
+      "source_sha256": "14748fa4bc877a7757f8c8e1ea569b6e81e7174242c1c91a90da87448cb6a168"
+    }
+  ],
+  "artifacts": {
+    "queue-paths.png": "4122c7ef4c26749be04fd1835ccc21946df36aa1b306f3d03c55b6ecfe592a5a",
+    "queue-paths.svg": "bf69d15d022df35f5c74f511abf8b8d02f509b47aef9b563be5cc64f38430af5",
+    "crash-counters.png": "ef139718aa945f2e2828abb0714292e249ec79a55d9541ee5593957dcdc45724",
+    "crash-counters.svg": "b50f5f112886d46e0d05e2b128b04e7f7ee7715ec3c41fef937694f8a750678e"
+  }
+}

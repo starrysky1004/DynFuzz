@@ -2,8 +2,11 @@
 import csv
 import json
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 from dataset import ROOT, STAT_FIELDS, digest, number, read_series, time_quality
+from presentation import (LABELS, PLOTS, STUDIES, presentation_inputs,
+                          results_markdown, summary_rows, update_inventory)
 
 
 def checked_path(base, relative):
@@ -78,14 +81,45 @@ def validate_tables(base, manifest):
         raise ValueError('Manifest record counts do not reconcile')
 
 
-def validate(base=ROOT):
+def validate_presentation(base, manifest):
+    expected = summary_rows(base, manifest)
+    with (base / 'summary.csv').open(encoding='utf-8', newline='') as stream:
+        actual = list(csv.DictReader(stream))
+    if actual != expected:
+        raise ValueError('Stale or incorrect endpoint summary.csv; run render.py')
+    if (base / 'RESULTS.md').read_text(encoding='utf-8') != results_markdown(manifest, expected):
+        raise ValueError('Stale or incorrect RESULTS.md; run render.py')
+    readme = (base / 'README.md').read_text(encoding='utf-8')
+    if readme != update_inventory(readme, manifest):
+        raise ValueError('Stale or incorrect README data inventory; run render.py')
+    stored = json.loads((base / 'figures/provenance.json').read_text(encoding='utf-8'))
+    inputs = presentation_inputs(base, manifest)
+    if {key: stored.get(key) for key in inputs} != inputs:
+        raise ValueError('Figure inputs, selection, or renderer changed; run render.py')
+    artifacts = {name + '.' + extension for _, _, name, _ in PLOTS for extension in ['png', 'svg']}
+    if set(stored['artifacts']) != artifacts:
+        raise ValueError('Incorrect figure artifact inventory')
+    for relative, sha in stored['artifacts'].items():
+        if digest((base / 'figures' / relative).read_bytes()) != sha:
+            raise ValueError('Figure checksum mismatch: ' + relative)
+    for _, title, name, meaning in PLOTS:
+        text = ' '.join(ET.parse(base / 'figures' / (name + '.svg')).getroot().itertext())
+        labels = [title, meaning, 'Historical observations', *LABELS.values(), *(label for _, label in STUDIES)]
+        if any(label not in text for label in labels):
+            raise ValueError('Figure labels or interpretation notes are missing')
+
+
+def validate(base=ROOT, *, check_presentation=True):
+    base = Path(base)
     manifest = json.loads((Path(base) / 'manifest.json').read_text(encoding='utf-8'))
     if manifest['schema_version'] != 1:
         raise ValueError('Unsupported dataset format')
     validate_files(base, manifest)
     validate_series(base, manifest)
     validate_tables(base, manifest)
-    print('Dataset integrity, numeric schemas, duplicate aliases, and row counts passed.')
+    if check_presentation:
+        validate_presentation(base, manifest)
+    print('Dataset integrity, numeric schemas, aliases, and requested presentation checks passed.')
     return manifest
 
 

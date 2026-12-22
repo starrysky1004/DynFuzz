@@ -13,4 +13,5 @@ experiments/data/*.csv text eol=lf
 experiments/data/timeseries/*.csv -text
 experiments/data/weights/*.gz -text
 experiments/figures/*.svg text eol=lf
+experiments/figures/*.json text eol=lf
 experiments/figures/*.png -text

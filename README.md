@@ -91,7 +91,8 @@ Metadata writes from parallel translation units are serialized and normalized;
 the original BBtargets order remains the runtime index contract.
 
 For a two-translation-unit CMake workflow, run
-[`./examples/multifile/run.sh`](examples/multifile/README.md). It uses a benign
+[`./examples/multifile/run.sh`](examples/multifile/run.sh); see the
+[integration guide](examples/multifile/README.md). It uses a benign
 program and tests parallel extraction, graph distances, and reinstrumentation.
 
 ## Container and prefix installation
@@ -164,7 +165,12 @@ and clock discontinuities are documented. The records do not establish a
 controlled benchmark of the current commit; AFL crash counters are not counts
 of confirmed distinct vulnerabilities.
 
-![Recorded queue paths in four supplied studies; one trace per tool, with different panel y-scales](experiments/figures/queue-paths.png)
+The overview below selects 12 archived traces from four source groups. Other
+records, exact source mappings, and the selection flags are available in the
+[complete endpoint table](experiments/RESULTS.md). Queue-path counts are not
+source-code coverage, and sampling times are not exact discovery times.
+
+![Historical queue-path observations in four groups; one trace per tool, differing panel scales, and no controlled comparison of current code](experiments/figures/queue-paths.png)
 
 ## Development and attribution
 
